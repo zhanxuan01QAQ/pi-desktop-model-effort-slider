@@ -1,0 +1,83 @@
+<!doctype html>
+<html data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" href="data:," />
+    <title>Model Effort Slider — perf harness</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: #1e1e1f;
+        color: #ddd;
+        font-family: "Segoe UI", sans-serif;
+      }
+      .session-pane {
+        height: 80px;
+        padding: 12px;
+        border-bottom: 1px solid #333;
+      }
+      .composer-shell {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        padding: 12px;
+      }
+      .composer-toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 6px 8px;
+        border: 1px solid #333;
+        border-radius: 14px;
+        background: #262628;
+      }
+      .composer-right {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+      }
+      .pi-plugin-slot {
+        display: inline-flex;
+        align-items: center;
+      }
+      .composer-model-thinking {
+        display: inline-flex;
+      }
+      .icon-btn {
+        height: 28px;
+        padding: 0 8px;
+        border: 0;
+        border-radius: 999px;
+        background: transparent;
+        color: #a7adb8;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <div class="session-pane" data-visible="true" data-session-pane="sess-1">active session pane</div>
+      <div class="composer-shell">
+        <div class="composer-toolbar">
+          <div class="composer-left"></div>
+          <div class="composer-right">
+            <div id="slot-host" class="pi-plugin-slot" data-pi-slot="composerControl"></div>
+            <div class="composer-model-thinking">
+              <button type="button" class="icon-btn composer-model-thinking-chip" aria-label="native model chip">
+                <span class="composer-model-thinking-model">gpt-6.1-terra</span>
+                <span class="composer-model-thinking-level">medium</span>
+              </button>
+            </div>
+            <button type="button" class="icon-btn" aria-label="send">↑</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/perf/harness.ts"></script>
+  </body>
+</html>

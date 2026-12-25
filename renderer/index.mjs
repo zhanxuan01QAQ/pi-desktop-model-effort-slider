@@ -9689,18 +9689,19 @@ function lj({ adapter: e, theme: t = "dark", reducedMotion: n, ultraDemo: r = !1
 		};
 	}, [e]), d(() => {
 		if (!e.subscribe || !o) return;
-		let t = P.current, n = !1, r = e.subscribe(() => {
-			M.current || (async () => {
+		let t = P.current, n = !1, r = (e) => {
+			if (n || !N.current || M.current || !e || t !== P.current || !O(o, e.modelId)) return;
+			let r = ee(o, e);
+			j.current = r, u((e) => e && e.modelId === r.modelId && e.level === r.level ? e : r);
+		}, i = e.subscribe((t) => {
+			M.current || (t ? r(t) : (async () => {
 				try {
-					let r = await e.getSelection();
-					if (n || !N.current || M.current || t !== P.current || !O(o, r.modelId)) return;
-					let i = ee(o, r);
-					j.current = i, u((e) => e && e.modelId === i.modelId && e.level === i.level ? e : i);
+					r(await e.getSelection());
 				} catch {}
-			})();
+			})());
 		});
 		return () => {
-			n = !0, r();
+			n = !0, i();
 		};
 	}, [e, o]);
 	let F = h(() => o && c ? O(o, c.modelId) : null, [o, c]), te = h(() => {
@@ -9920,8 +9921,20 @@ async function vj() {
 async function yj(e, t) {
 	return mj("sessionConfigureModel", "pi-desktop/session/configureModel", e, t);
 }
-// src/plugin/PiModelEffortAdapter.ts
 function bj(e) {
+	let t = pj();
+	if (!t?.on) return () => {};
+	let n = t.channels?.event?.sessionsChanged ?? "pi-desktop/session/event/changed";
+	try {
+		let r = t.on(n, () => e());
+		return typeof r == "function" ? r : () => {};
+	} catch {
+		return () => {};
+	}
+}
+// src/plugin/PiModelEffortAdapter.ts
+var xj = 15e3, Sj = 6e4, Cj = 5e3, wj = 512;
+function Tj(e) {
 	if (!e || typeof e != "object") return null;
 	let t = typeof e.providerId == "string" ? e.providerId.trim() : "", n = typeof e.modelId == "string" ? e.modelId.trim() : "";
 	if (!t || !n) return null;
@@ -9931,17 +9944,17 @@ function bj(e) {
 		level: r
 	};
 }
-function xj(e) {
+function Ej(e) {
 	return e ? `${e.modelId}\0${e.level ?? ""}` : null;
 }
-function Sj(e) {
+function eM(e) {
 	return {
 		value: e,
 		label: e,
 		mode: e === "max" ? "max" : "normal"
 	};
 }
-function Cj(e, t = /* @__PURE__ */ new Map()) {
+function tM(e, t = /* @__PURE__ */ new Map()) {
 	let n = [], r = /* @__PURE__ */ new Map(), i = /* @__PURE__ */ new Set();
 	for (let a of e) {
 		if (!a || typeof a != "object") continue;
@@ -9952,7 +9965,7 @@ function Cj(e, t = /* @__PURE__ */ new Map()) {
 		for (let e of Array.isArray(a.thinkingLevels) ? a.thinkingLevels : []) {
 			if (typeof e != "string") continue;
 			let t = e.trim();
-			t && !l.has(t) && (l.add(t), c.push(Sj(t)));
+			t && !l.has(t) && (l.add(t), c.push(eM(t)));
 		}
 		let u = t.get(s), d = u && c.some((e) => e.value === u) ? u : c[0]?.value ?? null, f = typeof a.alias == "string" ? a.alias.trim() : "", p = typeof a.label == "string" ? a.label.trim() : "", m = f || o || p || s, h = typeof a.providerName == "string" && a.providerName.trim() ? a.providerName.trim() : e, g = c.length > 0 ? `${c.length} 档思考等级` : "无推理档位";
 		n.push({
@@ -9973,28 +9986,41 @@ function Cj(e, t = /* @__PURE__ */ new Map()) {
 		parts: r
 	};
 }
-var wj = class {
+var nM = class {
 	models = [];
 	parts = /* @__PURE__ */ new Map();
 	selectionCache = null;
+	activeSessionId = null;
 	listeners = /* @__PURE__ */ new Set();
 	pollTimer = null;
 	lastObservedKey = null;
+	lastDomSignature = null;
 	refreshing = !1;
+	refreshQueued = !1;
+	refreshQueuedForce = !1;
 	committing = !1;
+	watching = !1;
+	destroyed = !1;
 	unsubscribeHost = null;
+	paneObserver = null;
+	chipObserver = null;
+	chipObserverTarget = null;
+	chipElement = null;
+	chipModelElement = null;
+	chipLevelElement = null;
+	providerDefaultsCache = null;
 	pollMs;
 	call;
 	constructor(e = {}) {
-		this.pollMs = e.pollMs ?? 900, this.call = e.callPlugin ?? ((e, t) => fj(e, t));
+		this.pollMs = e.pollMs ?? xj, this.call = e.callPlugin ?? ((e, t) => fj(e, t));
 	}
 	async listModels() {
-		let e = await this.call("models.list"), t = Cj(Array.isArray(e) ? e : e?.models ?? [], await vj());
+		let e = await this.call("models.list"), t = tM(Array.isArray(e) ? e : e?.models ?? [], await this.loadProviderDefaults());
 		return this.models = t.models, this.parts = t.parts, this.selectionCache && !this.models.some((e) => e.id === this.selectionCache?.modelId) && (this.selectionCache = null), this.models;
 	}
 	async getSelection() {
-		let { selection: e } = await this.readContext();
-		return this.selectionCache = e, this.lastObservedKey = xj(e), { ...e };
+		let { sessionId: e, selection: t } = await this.readContext();
+		return this.rememberSelection(e, t), { ...t };
 	}
 	async setEffort(e) {
 		let t = this.models.find((t) => t.id === e.modelId);
@@ -10006,27 +10032,59 @@ var wj = class {
 	async setModel(e) {
 		let t = this.models.find((t) => t.id === e.modelId);
 		if (!t) throw Error("模型不在当前可用列表中");
-		let { selection: n } = await this.readContext(), r;
-		if (n.modelId === e.modelId) {
-			if (e.level && t.levels.some((t) => t.value === e.level)) r = e.level;
+		let n = hj(), r = this.selectionCache !== null && (!n || !this.activeSessionId || n === this.activeSessionId) ? this.selectionCache : await this.getSelection(), i;
+		if (r.modelId === e.modelId) {
+			if (e.level && t.levels.some((t) => t.value === e.level)) i = e.level;
 			else if (t.levels.length > 0) throw Error("该模型不支持此推理档位");
-		} else n.level && t.levels.some((e) => e.value === n.level) && (r = n.level);
-		return this.commit(e.modelId, r);
+		} else r.level && t.levels.some((e) => e.value === r.level) && (i = r.level);
+		return this.commit(e.modelId, i);
 	}
 	subscribe(e) {
-		return this.listeners.add(e), this.listeners.size === 1 && this.startWatching(), () => {
+		return this.destroyed ? () => {} : (this.listeners.add(e), this.listeners.size === 1 && this.startWatching(), () => {
 			this.listeners.delete(e), this.listeners.size === 0 && this.stopWatching();
-		};
+		});
+	}
+	destroy() {
+		this.destroyed = !0, this.listeners.clear(), this.stopWatching(), this.models = [], this.parts.clear(), this.selectionCache = null, this.activeSessionId = null, this.lastObservedKey = null, this.lastDomSignature = null, this.providerDefaultsCache = null, this.chipObserverTarget = null;
+	}
+	async loadProviderDefaults() {
+		let e = this.providerDefaultsCache;
+		if (e) {
+			let t = e.values.size > 0 ? Sj : Cj;
+			if (Date.now() - e.at < t) return e.values;
+		}
+		let t = await vj(), n = t;
+		if (t.size > wj) {
+			n = /* @__PURE__ */ new Map();
+			for (let [e, r] of t) {
+				if (n.size >= wj) break;
+				n.set(e, r);
+			}
+		}
+		return this.providerDefaultsCache = {
+			at: Date.now(),
+			values: n
+		}, n;
+	}
+	rememberSelection(e, t) {
+		this.activeSessionId = e, this.selectionCache = { ...t }, this.lastObservedKey = Ej(t), this.lastDomSignature = this.readDomState().signature;
 	}
 	async readContext() {
 		let e = await gj();
 		if (!e) throw Error("没有活动会话");
-		let t = bj(await _j(e));
+		let t = Tj(await _j(e));
 		if (!t) throw Error("无法读取当前会话的模型配置");
 		return {
 			sessionId: e,
 			selection: t
 		};
+	}
+	async currentSessionIdForCommit() {
+		let e = hj();
+		if (e) return this.activeSessionId = e, e;
+		if (this.activeSessionId) return this.activeSessionId;
+		let t = await gj();
+		return t && (this.activeSessionId = t), t;
 	}
 	partsFor(e) {
 		let t = this.parts.get(e);
@@ -10039,7 +10097,9 @@ var wj = class {
 		};
 	}
 	async commit(e, t) {
-		let { sessionId: n } = await this.readContext(), r = this.partsFor(e), i = {
+		let n = await this.currentSessionIdForCommit();
+		if (!n) throw Error("没有活动会话");
+		let r = this.partsFor(e), i = {
 			providerId: r.providerId,
 			modelId: r.modelId
 		};
@@ -10047,64 +10107,138 @@ var wj = class {
 		try {
 			let r = await yj(n, i);
 			if (r?.modelSwitch?.state === "failed") throw Error(r?.modelSwitch?.error || "当前回合未能切换模型");
-			let a = bj(r?.session) ?? {
+			let a = Tj(r?.session) ?? {
 				modelId: e,
 				level: t ?? null
 			};
-			return this.selectionCache = a, this.lastObservedKey = xj(a), { ...a };
+			return this.activeSessionId = n, this.selectionCache = { ...a }, this.lastObservedKey = Ej(a), this.lastDomSignature = this.readDomState().signature, { ...a };
 		} finally {
-			this.committing = !1;
+			this.committing = !1, this.flushQueuedRefresh();
 		}
 	}
 	startWatching() {
-		typeof window < "u" && (this.pollMs > 0 && (this.pollTimer = window.setInterval(() => {
-			this.refreshExternal();
-		}, this.pollMs)), window.addEventListener("focus", this.onWindowFocus), document.addEventListener("visibilitychange", this.onVisibilityChange), this.unsubscribeHost = function(e) {
-			let t = pj();
-			if (!t?.on) return () => {};
-			let n = t.channels?.event?.sessionsChanged ?? "pi-desktop/session/event/changed";
-			try {
-				let r = t.on(n, () => e());
-				return typeof r == "function" ? r : () => {};
-			} catch {
-				return () => {};
-			}
-		}(() => {
-			this.refreshExternal();
-		}), this.refreshExternal());
+		typeof window > "u" || this.watching || this.destroyed || (this.watching = !0, this.unsubscribeHost = bj(() => {
+			this.watching && this.requestRefresh(!0);
+		}), window.addEventListener("focus", this.onWindowFocus), document.addEventListener("visibilitychange", this.onVisibilityChange), document.hidden ? (this.clearFallbackTimer(), this.detachDomObservers()) : (this.attachDomObservers(), this.ensureFallbackTimer(), this.requestRefresh(!1)));
 	}
 	stopWatching() {
-		typeof window < "u" && (this.pollTimer !== null && (window.clearInterval(this.pollTimer), this.pollTimer = null), window.removeEventListener("focus", this.onWindowFocus), document.removeEventListener("visibilitychange", this.onVisibilityChange), this.unsubscribeHost?.(), this.unsubscribeHost = null);
+		this.watching = !1, this.clearFallbackTimer(), this.detachDomObservers(), typeof window < "u" && (window.removeEventListener("focus", this.onWindowFocus), document.removeEventListener("visibilitychange", this.onVisibilityChange)), this.unsubscribeHost?.(), this.unsubscribeHost = null, this.refreshQueued = !1, this.refreshQueuedForce = !1;
 	}
 	onWindowFocus = () => {
-		this.refreshExternal();
+		this.requestRefresh(!1);
 	};
 	onVisibilityChange = () => {
-		document.hidden || this.refreshExternal();
+		document.hidden ? (this.clearFallbackTimer(), this.detachDomObservers()) : this.watching && (this.attachDomObservers(), this.ensureFallbackTimer(), this.requestRefresh(!1));
 	};
-	async refreshExternal() {
-		if (!(this.refreshing || this.committing) && !(typeof document < "u" && document.hidden)) {
-			this.refreshing = !0;
-			try {
-				let e = await gj();
-				if (!e) return;
-				let t = bj(await _j(e));
-				if (!t) return;
-				let n = xj(t);
-				if (n === this.lastObservedKey) return;
-				this.lastObservedKey = n, this.selectionCache = t;
-				for (let e of [...this.listeners]) try {
-					e();
-				} catch {}
-			} catch {} finally {
-				this.refreshing = !1;
+	ensureFallbackTimer() {
+		this.pollTimer !== null || this.pollMs <= 0 || this.destroyed || !this.watching || typeof document < "u" && document.hidden || (this.pollTimer = window.setInterval(() => {
+			this.requestRefresh(!1);
+		}, this.pollMs));
+	}
+	clearFallbackTimer() {
+		this.pollTimer !== null && (window.clearInterval(this.pollTimer), this.pollTimer = null);
+	}
+	ensureChipRefs() {
+		typeof document > "u" ? this.clearChipRefs() : this.chipElement?.isConnected && this.chipModelElement?.isConnected && this.chipLevelElement?.isConnected || (this.chipElement = document.querySelector(".composer-model-thinking"), this.chipModelElement = this.chipElement?.querySelector(".composer-model-thinking-model") ?? null, this.chipLevelElement = this.chipElement?.querySelector(".composer-model-thinking-level") ?? null);
+	}
+	clearChipRefs() {
+		this.chipElement = null, this.chipModelElement = null, this.chipLevelElement = null;
+	}
+	readDomState() {
+		if (typeof document > "u") return {
+			sessionId: null,
+			signature: "",
+			chipPresent: !1,
+			chipModel: "",
+			chipLevel: ""
+		};
+		this.ensureChipRefs();
+		let e = document.querySelector(".session-pane[data-visible=\"true\"]")?.getAttribute("data-session-pane"), t = e && e.trim() ? e.trim() : null, n = !!this.chipElement, r = (this.chipModelElement?.textContent ?? "").trim(), i = (this.chipLevelElement?.textContent ?? "").trim();
+		return {
+			sessionId: t,
+			signature: `${t ?? ""}\0${n ? "1" : "0"}\0${r}\0${i}`,
+			chipPresent: n,
+			chipModel: r,
+			chipLevel: i
+		};
+	}
+	domMatchesSelection(e) {
+		if (!e.chipPresent || !e.sessionId || !this.activeSessionId || !this.selectionCache || e.sessionId !== this.activeSessionId) return !1;
+		let t = this.selectionCache, n = t.modelId.indexOf("/"), r = n >= 0 ? t.modelId.slice(n + 1) : t.modelId, i = this.models.find((e) => e.id === t.modelId)?.name;
+		return e.chipModel !== r && e.chipModel !== i ? !1 : e.chipLevel === (t.level ?? "");
+	}
+	attachDomObservers() {
+		typeof document < "u" && document.body && (this.paneObserver || (this.paneObserver = new MutationObserver(() => this.handleDomChange()), this.paneObserver.observe(document.body, {
+			attributes: !0,
+			subtree: !0,
+			attributeFilter: ["data-visible", "data-session-pane"]
+		})), this.bindChipObserver());
+	}
+	bindChipObserver() {
+		if (typeof document > "u" || !document.body || this.destroyed || !this.watching || document.hidden) return;
+		this.ensureChipRefs();
+		let e = this.chipElement;
+		if (!e) {
+			this.chipObserver && (this.chipObserver.disconnect(), this.chipObserver = null, this.chipObserverTarget = null);
+			return;
+		}
+		if (this.chipObserver && this.chipObserverTarget === e) return;
+		this.chipObserver?.disconnect();
+		let t = new MutationObserver(() => this.handleDomChange());
+		t.observe(e, {
+			childList: !0,
+			subtree: !0,
+			characterData: !0
+		}), this.chipObserver = t, this.chipObserverTarget = e;
+	}
+	detachDomObservers() {
+		this.paneObserver?.disconnect(), this.paneObserver = null, this.chipObserver?.disconnect(), this.chipObserver = null, this.chipObserverTarget = null, this.clearChipRefs();
+	}
+	handleDomChange() {
+		!this.destroyed && this.watching && (typeof document < "u" && document.hidden || (this.bindChipObserver(), this.requestRefresh(!1)));
+	}
+	requestRefresh(e) {
+		!this.destroyed && this.watching && (typeof document < "u" && document.hidden || (this.refreshing || this.committing ? (this.refreshQueued = !0, this.refreshQueuedForce = this.refreshQueuedForce || e) : this.refreshExternal(e)));
+	}
+	flushQueuedRefresh() {
+		if (!this.refreshQueued) return;
+		let e = this.refreshQueuedForce;
+		this.refreshQueued = !1, this.refreshQueuedForce = !1, !this.destroyed && this.watching && (this.committing || this.refreshing ? (this.refreshQueued = !0, this.refreshQueuedForce = e) : typeof document < "u" && document.hidden || this.refreshExternal(e));
+	}
+	async refreshExternal(e = !1) {
+		if (!this.destroyed && this.watching && !(typeof document < "u" && document.hidden)) {
+			if (this.refreshing || this.committing) this.refreshQueued = !0, this.refreshQueuedForce = this.refreshQueuedForce || e;
+			else {
+				this.refreshing = !0;
+				try {
+					this.bindChipObserver();
+					let t = this.readDomState();
+					if (!e && t.chipPresent) {
+						if (t.signature === this.lastDomSignature) return;
+						if (this.domMatchesSelection(t)) {
+							this.lastDomSignature = t.signature;
+							return;
+						}
+					}
+					let n = t.sessionId ?? await gj();
+					if (!n) return;
+					let r = Tj(await _j(n));
+					if (!r) return;
+					let i = Ej(r), a = i !== this.lastObservedKey || n !== this.activeSessionId;
+					if (this.activeSessionId = n, this.selectionCache = { ...r }, this.lastObservedKey = i, this.lastDomSignature = this.readDomState().signature, !a) return;
+					for (let e of [...this.listeners]) try {
+						e({ ...r });
+					} catch {}
+				} catch {} finally {
+					this.refreshing = !1, this.flushQueuedRefresh();
+				}
 			}
 		}
 	}
 }, 
 // src/plugin/renderer-entry.tsx
-Tj = "data-pmes-style", Ej = "\nhtml[data-pmes-active=\"true\"] .composer-right .composer-model-thinking { display: none !important; }\n.pmes-composer-host { display: inline-flex; align-items: center; min-width: 0; max-width: 100%; }\n.pmes-composer-host .mes-trigger {\n  height: 28px;\n  max-width: min(240px, 100%);\n  padding: 0 7px 0 8px;\n  gap: 4px;\n  border-color: transparent;\n  background: transparent;\n  color: var(--ds-text-secondary, #a7adb8);\n  font-size: 12px;\n}\n.pmes-composer-host .mes-trigger:hover,\n.pmes-composer-host .mes-trigger.is-open {\n  border-color: transparent;\n  background: var(--ds-bg-hover, rgba(255, 255, 255, 0.08));\n  color: var(--ds-text-primary, #f3f5f8);\n}\n.pmes-composer-host .mes-trigger:focus-visible { outline: 1px solid var(--ds-focus, #526fff); outline-offset: 1px; }\n.pmes-composer-host .mes-trigger-model { max-width: 130px; }\n.pmes-composer-host .mes-trigger-level { color: var(--ds-accent, #8ab4ff); }\n.pmes-composer-host .mes-trigger-level.is-ultra { color: #cda8ff; }\n", eM = null, tM = null, nM = null;
-function rM() {
+rM = "data-pmes-style", iM = 15e3, aM = 3e4, oM = "\nhtml[data-pmes-active=\"true\"] .composer-right .composer-model-thinking { display: none !important; }\n.pmes-composer-host { display: inline-flex; align-items: center; min-width: 0; max-width: 100%; }\n.pmes-composer-host .mes-trigger {\n  height: 28px;\n  max-width: min(240px, 100%);\n  padding: 0 7px 0 8px;\n  gap: 4px;\n  border-color: transparent;\n  background: transparent;\n  color: var(--ds-text-secondary, #a7adb8);\n  font-size: 12px;\n}\n.pmes-composer-host .mes-trigger:hover,\n.pmes-composer-host .mes-trigger.is-open {\n  border-color: transparent;\n  background: var(--ds-bg-hover, rgba(255, 255, 255, 0.08));\n  color: var(--ds-text-primary, #f3f5f8);\n}\n.pmes-composer-host .mes-trigger:focus-visible { outline: 1px solid var(--ds-focus, #526fff); outline-offset: 1px; }\n.pmes-composer-host .mes-trigger-model { max-width: 130px; }\n.pmes-composer-host .mes-trigger-level { color: var(--ds-accent, #8ab4ff); }\n.pmes-composer-host .mes-trigger-level.is-ultra { color: #cda8ff; }\n", sM = null, cM = null, lM = null;
+function uM() {
 	let e = document.documentElement.getAttribute("data-theme");
 	if (e === "light") return "light";
 	if (e === "dark") return "dark";
@@ -10114,90 +10248,131 @@ function rM() {
 		return "dark";
 	}
 }
-function iM({ position: e }) {
+function dM({ position: e }) {
 	let t = function() {
-		let [e, t] = v(() => rM());
+		let [e, t] = v(() => uM());
 		return d(() => {
-			let e = document.documentElement, n = new MutationObserver(() => t(rM()));
+			let e = document.documentElement, n = new MutationObserver(() => {
+				let e = uM();
+				t((t) => t === e ? t : e);
+			});
 			return n.observe(e, {
 				attributes: !0,
-				attributeFilter: ["data-theme", "class"]
+				attributeFilter: ["data-theme"]
 			}), () => n.disconnect();
 		}, []), e;
 	}(), n = function() {
 		let [e, t] = v(() => !!hj());
 		return d(() => {
-			let e = !1, n = !1, r = async () => {
-				if (!(e || n)) {
-					if (hj()) t(!0);
+			let e = !1, n = !1, r = null;
+			function i() {
+				r !== null && (window.clearInterval(r), r = null);
+			}
+			function a(e) {
+				t((t) => t === e ? t : e);
+			}
+			async function o() {
+				if (!(e || n || document.hidden)) {
+					if (hj()) a(!0), i();
 					else {
 						n = !0;
 						try {
-							let n = await fj("session.active");
-							e || t(!!n?.sessionId);
+							let t = await fj("session.active");
+							e || a(!!t?.sessionId);
 						} catch {
-							e || t(!1);
+							e || a(!1);
 						} finally {
-							n = !1;
+							n = !1, s();
 						}
 					}
 				}
-			};
-			r();
-			let i = window.setInterval(() => {
-				r();
-			}, 1400), a = () => {
-				r();
-			};
-			return window.addEventListener("focus", a), () => {
-				e = !0, window.clearInterval(i), window.removeEventListener("focus", a);
+			}
+			function s() {
+				e || document.hidden || r !== null || hj() || (r = window.setInterval(() => {
+					o();
+				}, iM));
+			}
+			function c() {
+				e || document.hidden || (hj() ? (a(!0), i()) : o());
+			}
+			function l() {
+				document.hidden ? i() : (c(), s());
+			}
+			let u = new MutationObserver(() => c());
+			u.observe(document.body, {
+				attributes: !0,
+				subtree: !0,
+				attributeFilter: ["data-visible", "data-session-pane"]
+			});
+			let d = bj(() => c());
+			return window.addEventListener("focus", l), document.addEventListener("visibilitychange", l), o(), s(), () => {
+				e = !0, i(), u.disconnect(), d(), window.removeEventListener("focus", l), document.removeEventListener("visibilitychange", l);
 			};
 		}, []), e;
 	}(), r = function() {
 		let [e, t] = v(!1);
 		return d(() => {
-			let e = !1, n = async () => {
-				try {
-					let n = await fj("preferences.get");
-					e || t(n?.ultraDemo === !0);
-				} catch {}
-			};
-			n();
-			let r = window.setInterval(() => {
-				n();
-			}, 3e3);
-			return () => {
-				e = !0, window.clearInterval(r);
+			let e = !1, n = !1, r = null;
+			function i() {
+				r !== null && (window.clearInterval(r), r = null);
+			}
+			function a() {
+				e || r !== null || document.hidden || (r = window.setInterval(() => {
+					o();
+				}, aM));
+			}
+			async function o() {
+				if (!(e || n || document.hidden)) {
+					n = !0;
+					try {
+						let n = await fj("preferences.get");
+						if (!e) {
+							let e = n?.ultraDemo === !0;
+							t((t) => t === e ? t : e);
+						}
+					} catch {} finally {
+						n = !1;
+					}
+				}
+			}
+			function s() {
+				document.hidden || (o(), a());
+			}
+			function c() {
+				document.hidden ? i() : (o(), a());
+			}
+			return window.addEventListener("focus", s), document.addEventListener("visibilitychange", c), o(), a(), () => {
+				e = !0, i(), window.removeEventListener("focus", s), document.removeEventListener("visibilitychange", c);
 			};
 		}, []), e;
 	}();
 	return d(() => {
 		let e = document.documentElement;
-		return n && eM ? e.setAttribute("data-pmes-active", "true") : e.removeAttribute("data-pmes-active"), () => {
+		return n && sM ? e.setAttribute("data-pmes-active", "true") : e.removeAttribute("data-pmes-active"), () => {
 			e.removeAttribute("data-pmes-active");
 		};
-	}, [n]), !n || !eM ? null : /* @__PURE__ */ S("div", {
+	}, [n]), !n || !sM ? null : /* @__PURE__ */ S("div", {
 		className: "pmes-composer-host",
 		"data-pi-model-effort": "true",
 		"data-position": e,
 		children: /* @__PURE__ */ S(lj, {
-			adapter: eM,
+			adapter: sM,
 			theme: t,
 			ultraDemo: r
 		})
 	});
 }
-function aM(e) {
+function fM(e) {
 	(function(e) {
 		uj = e;
-	})(e), (tM = document.createElement("style")).setAttribute(Tj, ""), tM.textContent = `${D}
-${Ej}`, document.head.appendChild(tM), eM = new wj(), nM = e.slots.register({
+	})(e), (cM = document.createElement("style")).setAttribute(rM, ""), cM.textContent = `${D}
+${oM}`, document.head.appendChild(cM), sM = new nM(), lM = e.slots.register({
 		slot: "composerControl",
-		component: iM,
+		component: dM,
 		positions: ["right"]
 	});
 }
-function oM() {
-	nM?.(), eM = nM = null, document.documentElement.removeAttribute("data-pmes-active"), tM?.remove(), uj = tM = null;
+function pM() {
+	lM?.(), lM = null, sM?.destroy(), sM = null, document.documentElement.removeAttribute("data-pmes-active"), cM?.remove(), uj = cM = null;
 }
-export { aM as onLoad, oM as onUnload };
+export { fM as onLoad, pM as onUnload };

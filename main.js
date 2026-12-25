@@ -13,7 +13,9 @@
  * 原生模型切换走同一通道。主进程不联网、不读写文件，也不接触供应商密钥。
  */
 
-const MODELS_TTL_MS = 3000;
+const MODELS_TTL_MS = 30000;
+const SETTINGS_TTL_MS = 5000;
+const MODELS_CACHE_MAX = 500;
 let modelsCache = { at: 0, items: [] };
 let settingsCache = { at: 0, values: { ultraDemo: false } };
 
@@ -29,32 +31,16 @@ async function onUnload() {
 
 async function readSettings() {
   const now = Date.now();
-  if (now - settingsCache.at > 1000) {
-    let raw = {};
+  if (now - settingsCache.at > SETTINGS_TTL_MS) {
     try {
-      raw = (await pi.plugin.getSettings()) ?? {};
+      const raw = (await pi.plugin.getSettings()) ?? {};
+      settingsCache = { at: now, values: { ultraDemo: raw.ultraDemo === true } };
     } catch {
-      raw = {};
+      // Keep the last known visual preference on transient host failures.
+      settingsCache = { at: now, values: settingsCache.values };
     }
-    settingsCache = { at: now, values: { ultraDemo: raw.ultraDemo === true } };
   }
   return { ...settingsCache.values };
-}
-
-async function readModels() {
-  const now = Date.now();
-  if (now - modelsCache.at > MODELS_TTL_MS) {
-    let items = [];
-    try {
-      const res = await pi.models.list();
-      if (Array.isArray(res)) items = res;
-      else if (res && Array.isArray(res.models)) items = res.models;
-    } catch {
-      items = [];
-    }
-    modelsCache = { at: now, items };
-  }
-  return modelsCache.items;
 }
 
 function projectModel(item) {
@@ -79,11 +65,34 @@ function projectModel(item) {
   };
 }
 
+async function readModels() {
+  const now = Date.now();
+  if (now - modelsCache.at > MODELS_TTL_MS) {
+    let projected = null;
+    try {
+      const res = await pi.models.list();
+      let items = [];
+      if (Array.isArray(res)) items = res;
+      else if (res && Array.isArray(res.models)) items = res.models;
+      projected = items
+        .map(projectModel)
+        .filter(Boolean)
+        .slice(0, MODELS_CACHE_MAX);
+    } catch {
+      projected = null;
+    }
+    modelsCache = projected
+      ? { at: now, items: projected }
+      : { at: now, items: modelsCache.items };
+  }
+  return modelsCache.items;
+}
+
 async function onRendererCall(method, args) {
   const name = String(method ?? "");
   if (name === "models.list") {
     const models = await readModels();
-    return { models: models.map(projectModel).filter(Boolean) };
+    return { models };
   }
   if (name === "preferences.get") {
     return await readSettings();

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "io.github.zhanxuan01qaq.model-effort-slider",
   "name": "模型与推理强度滑块",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "在 PI-Desktop 输入框内用 Codex 风格的分档滑块切换当前会话的模型与推理强度：模型列表、可用思考等级与默认档位全部来自宿主真实配置；蓝白胶囊轨道、白色圆形 thumb 与离散刻度；普通 max 保持蓝白，可选的 Ultra 特效仅作为真实 max 档的视觉演示，不新增任何档位。",
   "main": "main.js",
   "author": "zhanxuan01QAQ",
@@ -19,8 +19,8 @@
   "renderer": "renderer/index.mjs",
   "rendererActions": ["plugin.call"],
   "rendererCallMethods": ["models.list", "preferences.get", "session.active"],
-  "safetyNotes": "渲染层：通过 PI-Desktop 自带的 composerControl 插槽挂载自定义模型与推理强度控件，挂载期间用 CSS 隐藏宿主原模型选择按钮，卸载时恢复；模型与真实思考等级由主进程 pi.models.list() 只读提供；当前会话模型/等级通过宿主自带本地桥接（sessionGet / sessionConfigureModel / providersList）读取与提交，与 PI-Desktop 输入框原生模型切换走同一通道，不联网、不读写工作区文件、不读取或记录供应商密钥，不直接修改宿主 React 状态。提交后由宿主更新会话并触发 session:modelChanged；渲染层轮询会话状态并在会话切换或外部改动时同步。可选设置 ultraDemo 仅把真实的 max 档渲染为紫色渐变/Canvas 星点视觉演示，不新增、不改名、不替换任何思考等级。卸载时移除样式、插槽与注入属性。",
-  "changelog": "0.1.1 — 插件 ID 改为 io.github.zhanxuan01qaq.model-effort-slider，与同系列插件命名一致；版本号更新以便手动重新安装。 0.1.0 — 首个 PI-Desktop 插件版本：在输入框以真实模型与思考等级驱动的分档滑块替换原生模型选择按钮；支持拖动/点击/键盘、外部状态同步、失败回滚、reduced-motion、Ultra 仅视觉演示设置。",
+  "safetyNotes": "渲染层：通过 PI-Desktop 自带的 composerControl 插槽挂载自定义模型与推理强度控件，挂载期间用 CSS 隐藏宿主原模型选择按钮，卸载时恢复；模型与真实思考等级由主进程 pi.models.list() 只读提供；当前会话模型/等级通过宿主自带本地桥接（sessionGet / sessionConfigureModel / providersList）读取与提交，与 PI-Desktop 输入框原生模型切换走同一通道，不联网、不读写工作区文件、不读取或记录供应商密钥，不直接修改宿主 React 状态。提交后由宿主更新会话并触发 session:modelChanged；渲染层以宿主会话事件、原生模型 chip DOM 观察和活动面板属性变化为主进行事件驱动同步，仅在页面可见时保留低频兜底轮询（15s/30s），页面隐藏或卸载时暂停/清理计时器、观察器与 Canvas 动画；会话读取结果与供应商默认档有界缓存（512 条 / 60s），并在卸载时释放。可选设置 ultraDemo 仅把真实的 max 档渲染为紫色渐变/Canvas 星点视觉演示，不新增、不改名、不替换任何思考等级。卸载时移除样式、插槽与注入属性。",
+  "changelog": "0.1.2 — 性能专项优化：移除高频轮询，改为宿主会话事件 + 原生 chip/面板 DOM 观察 + 焦点/可见性驱动；隐藏时暂停全部轮询定时器与观察器，卸载时释放定时器、观察器、监听器与缓存；外部变更直接传递已读取快照、提交复用会话缓存，消除重复 sessionGet IPC；主进程模型/设置缓存增加 TTL 与容量上限；Ultra Canvas 仅在弹窗打开时运行并在关闭/隐藏时停止 RAF。视觉、交互与真实配置逻辑不变。 0.1.1 — 插件 ID 改为 io.github.zhanxuan01qaq.model-effort-slider，与同系列插件命名一致；版本号更新以便手动重新安装。 0.1.0 — 首个 PI-Desktop 插件版本：在输入框以真实模型与思考等级驱动的分档滑块替换原生模型选择按钮；支持拖动/点击/键盘、外部状态同步、失败回滚、reduced-motion、Ultra 仅视觉演示设置。",
   "contributes": {
     "settings": [
       {
@@ -36,12 +36,12 @@
     "en": {
       "name": "Model & Reasoning Effort Slider",
       "description": "A Codex-style tiered slider in the PI-Desktop composer for switching the active session's model and reasoning effort. The model list, available thinking levels and defaults all come from the host's real configuration: capsule track, white circular thumb, discrete ticks; a normal max level stays blue-white, while an optional Ultra effect is only a preview-only visual treatment on the real max level and never invents a tier.",
-      "safetyNotes": "Renderer: mounts through PI-Desktop's composerControl slot and hides the host's model chip with CSS while mounted, restoring it on unload. Models and real thinking levels come read-only from pi.models.list() in the main process. The current session's model/effort are read and committed through the host's own local bridge (sessionGet / sessionConfigureModel / providersList), the same path the native composer uses. No network, no workspace file access, no provider secrets read or logged, and no direct mutation of host React state. After a commit the host updates the session and emits session:modelChanged; the renderer polls session state and follows session switches or external changes. The optional ultraDemo setting only renders the real max level with the purple gradient/Canvas star visual and the warning \"Ultra 视觉演示 · 非真实档位\"; it never adds, renames or replaces a thinking level. Unload removes styles, slot and attributes."
+      "safetyNotes": "Renderer: mounts through PI-Desktop's composerControl slot and hides the host's model chip with CSS while mounted, restoring it on unload. Models and real thinking levels come read-only from pi.models.list() in the main process. The current session's model/effort are read and committed through the host's own local bridge (sessionGet / sessionConfigureModel / providersList), the same path the native composer uses. No network, no workspace file access, no provider secrets read or logged, and no direct mutation of host React state. After a commit the host updates the session and emits session:modelChanged; the renderer syncs from host session events, native chip DOM observation and active pane attribute changes, keeping only a low-frequency visible fallback (15s/30s). Timers, observers and Canvas animation pause when hidden and are released on unload; session snapshots and provider defaults use bounded caches (512 entries / 60s). The optional ultraDemo setting only renders the real max level with the purple gradient/Canvas star visual and the warning「Ultra 视觉演示 · 非真实档位」; it never adds, renames or replaces a thinking level. Unload removes styles, slot and attributes."
     },
     "zh-CN": {
       "name": "模型与推理强度滑块",
       "description": "在 PI-Desktop 输入框内用 Codex 风格的分档滑块切换当前会话的模型与推理强度：模型列表、可用思考等级与默认档位全部来自宿主真实配置；蓝白胶囊轨道、白色圆形 thumb 与离散刻度；普通 max 保持蓝白，可选的 Ultra 特效仅作为真实 max 档的视觉演示，不新增任何档位。",
-      "safetyNotes": "渲染层：通过 PI-Desktop 自带的 composerControl 插槽挂载自定义模型与推理强度控件，挂载期间用 CSS 隐藏宿主原模型选择按钮，卸载时恢复；模型与真实思考等级由主进程 pi.models.list() 只读提供；当前会话模型/等级通过宿主自带本地桥接（sessionGet / sessionConfigureModel / providersList）读取与提交，与 PI-Desktop 输入框原生模型切换走同一通道，不联网、不读写工作区文件、不读取或记录供应商密钥，不直接修改宿主 React 状态。提交后由宿主更新会话并触发 session:modelChanged；渲染层轮询会话状态并在会话切换或外部改动时同步。可选设置 ultraDemo 仅把真实的 max 档渲染为紫色渐变/Canvas 星点视觉演示，不新增、不改名、不替换任何思考等级。卸载时移除样式、插槽与注入属性。"
+      "safetyNotes": "渲染层：通过 PI-Desktop 自带的 composerControl 插槽挂载自定义模型与推理强度控件，挂载期间用 CSS 隐藏宿主原模型选择按钮，卸载时恢复；模型与真实思考等级由主进程 pi.models.list() 只读提供；当前会话模型/等级通过宿主自带本地桥接（sessionGet / sessionConfigureModel / providersList）读取与提交，与 PI-Desktop 输入框原生模型切换走同一通道，不联网、不读写工作区文件、不读取或记录供应商密钥，不直接修改宿主 React 状态。提交后由宿主更新会话并触发 session:modelChanged；渲染层以宿主会话事件、原生模型 chip DOM 观察和活动面板属性变化为主进行事件驱动同步，仅在页面可见时保留低频兜底轮询（15s/30s），页面隐藏或卸载时暂停/清理计时器、观察器与 Canvas 动画；会话读取结果与供应商默认档有界缓存（512 条 / 60s），并在卸载时释放。可选设置 ultraDemo 仅把真实的 max 档渲染为紫色渐变/Canvas 星点视觉演示，不新增、不改名、不替换任何思考等级。卸载时移除样式、插槽与注入属性。"
     }
   }
 }

@@ -7,10 +7,13 @@ import {
   clearRendererPi,
   getActiveSessionIdFromDom,
   installRendererPi,
+  subscribeHostSessionsChanged,
   type PiRendererApi,
 } from "./bridge";
 
 const STYLE_ATTR = "data-pmes-style";
+const SESSION_FALLBACK_MS = 15_000;
+const PREFERENCE_FALLBACK_MS = 30_000;
 
 const HOST_CSS = `
 html[data-pmes-active="true"] .composer-right .composer-model-thinking { display: none !important; }
@@ -56,70 +59,181 @@ function useHostTheme(): "dark" | "light" {
   const [theme, setTheme] = useState<"dark" | "light">(() => readHostTheme());
   useEffect(() => {
     const root = document.documentElement;
-    const observer = new MutationObserver(() => setTheme(readHostTheme()));
-    observer.observe(root, { attributes: true, attributeFilter: ["data-theme", "class"] });
+    const observer = new MutationObserver(() => {
+      const next = readHostTheme();
+      setTheme((previous) => (previous === next ? previous : next));
+    });
+    // Only the host theme attribute matters; class churn on <html> is ignored.
+    observer.observe(root, { attributes: true, attributeFilter: ["data-theme"] });
     return () => observer.disconnect();
   }, []);
   return theme;
 }
 
+/**
+ * Tracks whether an active session pane exists.
+ * - Event driven: session events, pane attribute changes, focus, visibility.
+ * - A 15s fallback is kept only while the DOM has no discoverable pane and
+ *   the page is visible; it is removed while hidden and on unmount.
+ */
 function useActiveSession(): boolean {
   const [hasSession, setHasSession] = useState<boolean>(() => Boolean(getActiveSessionIdFromDom()));
   useEffect(() => {
     let disposed = false;
     let busy = false;
-    const check = async () => {
-      if (disposed || busy) return;
+    let fallbackTimer: number | null = null;
+
+    function clearFallback() {
+      if (fallbackTimer !== null) {
+        window.clearInterval(fallbackTimer);
+        fallbackTimer = null;
+      }
+    }
+
+    function applyHasSession(next: boolean) {
+      setHasSession((previous) => (previous === next ? previous : next));
+    }
+
+    async function check() {
+      if (disposed || busy || document.hidden) return;
       if (getActiveSessionIdFromDom()) {
-        setHasSession(true);
+        applyHasSession(true);
+        clearFallback();
         return;
       }
       busy = true;
       try {
         const res = await callPlugin<{ sessionId?: string | null }>("session.active");
-        if (!disposed) setHasSession(Boolean(res?.sessionId));
+        if (!disposed) applyHasSession(Boolean(res?.sessionId));
       } catch {
-        if (!disposed) setHasSession(false);
+        if (!disposed) applyHasSession(false);
       } finally {
         busy = false;
+        scheduleFallback();
       }
-    };
+    }
+
+    function scheduleFallback() {
+      if (disposed || document.hidden || fallbackTimer !== null) return;
+      // In normal operation the active pane exposes its session id in the DOM
+      // and events keep us in sync, so no polling timer is created at all.
+      if (getActiveSessionIdFromDom()) return;
+      fallbackTimer = window.setInterval(() => {
+        void check();
+      }, SESSION_FALLBACK_MS);
+    }
+
+    function updateFromDom() {
+      if (disposed || document.hidden) return;
+      if (getActiveSessionIdFromDom()) {
+        applyHasSession(true);
+        clearFallback();
+        return;
+      }
+      void check();
+    }
+
+    function onVisibilityChange() {
+      if (document.hidden) {
+        clearFallback();
+        return;
+      }
+      updateFromDom();
+      scheduleFallback();
+    }
+
+    const observer = new MutationObserver(() => updateFromDom());
+    observer.observe(document.body, {
+      attributes: true,
+      subtree: true,
+      attributeFilter: ["data-visible", "data-session-pane"],
+    });
+    const unsubscribeHost = subscribeHostSessionsChanged(() => updateFromDom());
+    window.addEventListener("focus", onVisibilityChange);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+
+    // If the pane already exists this resolves from DOM without any IPC.
     void check();
-    const timer = window.setInterval(() => {
-      void check();
-    }, 1400);
-    const onFocus = () => {
-      void check();
-    };
-    window.addEventListener("focus", onFocus);
+    scheduleFallback();
+
     return () => {
       disposed = true;
-      window.clearInterval(timer);
-      window.removeEventListener("focus", onFocus);
+      clearFallback();
+      observer.disconnect();
+      unsubscribeHost();
+      window.removeEventListener("focus", onVisibilityChange);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
     };
   }, []);
   return hasSession;
 }
 
+/**
+ * Reads the plugin visual setting once on mount, then on window focus /
+ * page-visible and with a 30s visible-only fallback (removed while hidden).
+ */
 function useUltraDemoPreference(): boolean {
   const [ultraDemo, setUltraDemo] = useState(false);
   useEffect(() => {
     let disposed = false;
-    const load = async () => {
+    let busy = false;
+    let fallbackTimer: number | null = null;
+
+    function clearFallback() {
+      if (fallbackTimer !== null) {
+        window.clearInterval(fallbackTimer);
+        fallbackTimer = null;
+      }
+    }
+
+    function ensureFallback() {
+      if (disposed || fallbackTimer !== null || document.hidden) return;
+      fallbackTimer = window.setInterval(() => {
+        void load();
+      }, PREFERENCE_FALLBACK_MS);
+    }
+
+    async function load() {
+      if (disposed || busy || document.hidden) return;
+      busy = true;
       try {
         const prefs = await callPlugin<{ ultraDemo?: boolean }>("preferences.get");
-        if (!disposed) setUltraDemo(prefs?.ultraDemo === true);
+        if (!disposed) {
+          const next = prefs?.ultraDemo === true;
+          setUltraDemo((previous) => (previous === next ? previous : next));
+        }
       } catch {
         /* keep the previous visual preference */
+      } finally {
+        busy = false;
       }
-    };
-    void load();
-    const timer = window.setInterval(() => {
+    }
+
+    function onFocus() {
+      if (document.hidden) return;
       void load();
-    }, 3000);
+      ensureFallback();
+    }
+
+    function onVisibilityChange() {
+      if (document.hidden) {
+        clearFallback();
+        return;
+      }
+      void load();
+      ensureFallback();
+    }
+
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    void load();
+    ensureFallback();
+
     return () => {
       disposed = true;
-      window.clearInterval(timer);
+      clearFallback();
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
     };
   }, []);
   return ultraDemo;
@@ -165,6 +279,7 @@ export function onLoad(pi: PiRendererApi): void {
 export function onUnload(): void {
   slotDisposer?.();
   slotDisposer = null;
+  adapter?.destroy();
   adapter = null;
   document.documentElement.removeAttribute("data-pmes-active");
   styleEl?.remove();

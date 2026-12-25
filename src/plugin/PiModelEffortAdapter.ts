@@ -7,6 +7,7 @@ import type {
 import {
   callPlugin,
   configureSessionModel,
+  getActiveSessionIdFromDom,
   readHostSession,
   readProviderDefaults,
   resolveActiveSessionId,
@@ -31,10 +32,28 @@ interface ModelsListAnswer {
 }
 
 export interface PiModelEffortAdapterOptions {
-  /** Polling interval for external host changes; 0 disables the timer. */
+  /**
+   * Low-frequency fallback sync interval while the page is visible.
+   * Primary sync is event driven (host session event, native chip DOM
+   * observation, active pane changes, window focus/visibility). 0 disables
+   * the fallback timer.
+   */
   pollMs?: number;
   callPlugin?: <T>(method: string, args?: unknown) => Promise<T>;
 }
+
+interface DomState {
+  sessionId: string | null;
+  signature: string;
+  chipPresent: boolean;
+  chipModel: string;
+  chipLevel: string;
+}
+
+const DEFAULT_FALLBACK_POLL_MS = 15_000;
+const PROVIDER_DEFAULTS_TTL_MS = 60_000;
+const PROVIDER_DEFAULTS_EMPTY_TTL_MS = 5_000;
+const PROVIDER_DEFAULTS_MAX_ENTRIES = 512;
 
 function selectionFromSession(
   session: HostSessionSnapshot | null | undefined,
@@ -124,22 +143,45 @@ export function mapHostModels(
 /**
  * PI-Desktop adapter backed by the host's real model catalog and the same
  * session configureModel channel the native composer uses. No mock data.
+ *
+ * Performance model:
+ * - External changes are event driven (host session event, native chip DOM
+ *   observation, active pane attribute changes, focus/visibility).
+ * - A single low-frequency fallback timer exists only while visible; it is
+ *   removed while hidden and on unsubscribe/destroy.
+ * - The fallback tick compares the native state first and skips the sessionGet
+ *   IPC entirely when nothing changed.
+ * - Subscribers receive the already-read selection snapshot, so the component
+ *   never issues a second sessionGet for the same change.
  */
 export class PiModelEffortAdapter implements ModelEffortAdapter {
   private models: ModelCapability[] = [];
   private parts = new Map<string, { providerId: string; modelId: string }>();
   private selectionCache: ModelEffortSelection | null = null;
-  private listeners = new Set<() => void>();
+  private activeSessionId: string | null = null;
+  private listeners = new Set<(selection?: ModelEffortSelection) => void>();
   private pollTimer: number | null = null;
   private lastObservedKey: string | null = null;
+  private lastDomSignature: string | null = null;
   private refreshing = false;
+  private refreshQueued = false;
+  private refreshQueuedForce = false;
   private committing = false;
+  private watching = false;
+  private destroyed = false;
   private unsubscribeHost: (() => void) | null = null;
+  private paneObserver: MutationObserver | null = null;
+  private chipObserver: MutationObserver | null = null;
+  private chipObserverTarget: Element | null = null;
+  private chipElement: Element | null = null;
+  private chipModelElement: Element | null = null;
+  private chipLevelElement: Element | null = null;
+  private providerDefaultsCache: { at: number; values: Map<string, string> } | null = null;
   private readonly pollMs: number;
   private readonly call: <T>(method: string, args?: unknown) => Promise<T>;
 
   constructor(options: PiModelEffortAdapterOptions = {}) {
-    this.pollMs = options.pollMs ?? 900;
+    this.pollMs = options.pollMs ?? DEFAULT_FALLBACK_POLL_MS;
     this.call =
       options.callPlugin ?? (<T>(method: string, args?: unknown) => callPlugin<T>(method, args));
   }
@@ -147,7 +189,7 @@ export class PiModelEffortAdapter implements ModelEffortAdapter {
   async listModels(): Promise<ModelCapability[]> {
     const answer = await this.call<ModelsListAnswer | RawHostModel[]>("models.list");
     const rawModels = Array.isArray(answer) ? answer : (answer?.models ?? []);
-    const defaults = await readProviderDefaults();
+    const defaults = await this.loadProviderDefaults();
     const mapped = mapHostModels(rawModels, defaults);
     this.models = mapped.models;
     this.parts = mapped.parts;
@@ -158,9 +200,8 @@ export class PiModelEffortAdapter implements ModelEffortAdapter {
   }
 
   async getSelection(): Promise<ModelEffortSelection> {
-    const { selection } = await this.readContext();
-    this.selectionCache = selection;
-    this.lastObservedKey = selectionKey(selection);
+    const { sessionId, selection } = await this.readContext();
+    this.rememberSelection(sessionId, selection);
     return { ...selection };
   }
 
@@ -176,7 +217,14 @@ export class PiModelEffortAdapter implements ModelEffortAdapter {
   async setModel(next: ModelEffortSelection): Promise<ModelEffortSelection> {
     const target = this.models.find((model) => model.id === next.modelId);
     if (!target) throw new Error("模型不在当前可用列表中");
-    const { selection: previous } = await this.readContext();
+    // Watching keeps the cache in sync with host events/DOM. If the active
+    // pane already points at a different session, read fresh; otherwise reuse
+    // the cached snapshot so a normal switch issues no extra sessionGet IPC.
+    const activeFromDom = getActiveSessionIdFromDom();
+    const cacheFresh =
+      this.selectionCache !== null &&
+      (!activeFromDom || !this.activeSessionId || activeFromDom === this.activeSessionId);
+    const previous = cacheFresh ? this.selectionCache! : await this.getSelection();
     let level: string | undefined;
     if (previous.modelId === next.modelId) {
       if (next.level && target.levels.some((item) => item.value === next.level)) level = next.level;
@@ -190,13 +238,56 @@ export class PiModelEffortAdapter implements ModelEffortAdapter {
     return this.commit(next.modelId, level);
   }
 
-  subscribe(listener: () => void): () => void {
+  subscribe(listener: (selection?: ModelEffortSelection) => void): () => void {
+    if (this.destroyed) return () => {};
     this.listeners.add(listener);
     if (this.listeners.size === 1) this.startWatching();
     return () => {
       this.listeners.delete(listener);
       if (this.listeners.size === 0) this.stopWatching();
     };
+  }
+
+  /** Release every timer, observer, listener and cached host snapshot. */
+  destroy(): void {
+    this.destroyed = true;
+    this.listeners.clear();
+    this.stopWatching();
+    this.models = [];
+    this.parts.clear();
+    this.selectionCache = null;
+    this.activeSessionId = null;
+    this.lastObservedKey = null;
+    this.lastDomSignature = null;
+    this.providerDefaultsCache = null;
+    this.chipObserverTarget = null;
+  }
+
+  private async loadProviderDefaults(): Promise<Map<string, string>> {
+    const cached = this.providerDefaultsCache;
+    if (cached) {
+      const ttl = cached.values.size > 0 ? PROVIDER_DEFAULTS_TTL_MS : PROVIDER_DEFAULTS_EMPTY_TTL_MS;
+      if (Date.now() - cached.at < ttl) return cached.values;
+    }
+    const raw = await readProviderDefaults();
+    let values = raw;
+    if (raw.size > PROVIDER_DEFAULTS_MAX_ENTRIES) {
+      // Bounded cache: keep the host's configured order up to the cap.
+      values = new Map<string, string>();
+      for (const [key, value] of raw) {
+        if (values.size >= PROVIDER_DEFAULTS_MAX_ENTRIES) break;
+        values.set(key, value);
+      }
+    }
+    this.providerDefaultsCache = { at: Date.now(), values };
+    return values;
+  }
+
+  private rememberSelection(sessionId: string, selection: ModelEffortSelection): void {
+    this.activeSessionId = sessionId;
+    this.selectionCache = { ...selection };
+    this.lastObservedKey = selectionKey(selection);
+    this.lastDomSignature = this.readDomState().signature;
   }
 
   private async readContext(): Promise<{ sessionId: string; selection: ModelEffortSelection }> {
@@ -208,6 +299,18 @@ export class PiModelEffortAdapter implements ModelEffortAdapter {
     return { sessionId, selection };
   }
 
+  private async currentSessionIdForCommit(): Promise<string | null> {
+    const fromDom = getActiveSessionIdFromDom();
+    if (fromDom) {
+      this.activeSessionId = fromDom;
+      return fromDom;
+    }
+    if (this.activeSessionId) return this.activeSessionId;
+    const resolved = await resolveActiveSessionId();
+    if (resolved) this.activeSessionId = resolved;
+    return resolved;
+  }
+
   private partsFor(modelId: string): { providerId: string; modelId: string } {
     const known = this.parts.get(modelId);
     if (known) return known;
@@ -217,7 +320,8 @@ export class PiModelEffortAdapter implements ModelEffortAdapter {
   }
 
   private async commit(modelId: string, thinkingLevel: string | undefined): Promise<ModelEffortSelection> {
-    const { sessionId } = await this.readContext();
+    const sessionId = await this.currentSessionIdForCommit();
+    if (!sessionId) throw new Error("没有活动会话");
     const parts = this.partsFor(modelId);
     const config: { providerId: string; modelId: string; thinkingLevel?: string } = {
       providerId: parts.providerId,
@@ -235,73 +339,274 @@ export class PiModelEffortAdapter implements ModelEffortAdapter {
         modelId,
         level: thinkingLevel ?? null,
       };
-      this.selectionCache = saved;
+      this.activeSessionId = sessionId;
+      this.selectionCache = { ...saved };
       this.lastObservedKey = selectionKey(saved);
+      this.lastDomSignature = this.readDomState().signature;
       return { ...saved };
     } finally {
       this.committing = false;
+      this.flushQueuedRefresh();
     }
   }
 
   private startWatching(): void {
-    if (typeof window === "undefined") return;
-    if (this.pollMs > 0) {
-      this.pollTimer = window.setInterval(() => {
-        void this.refreshExternal();
-      }, this.pollMs);
-    }
+    if (typeof window === "undefined" || this.watching || this.destroyed) return;
+    this.watching = true;
+    this.unsubscribeHost = subscribeHostSessionsChanged(() => {
+      if (!this.watching) return;
+      this.requestRefresh(true);
+    });
     window.addEventListener("focus", this.onWindowFocus);
     document.addEventListener("visibilitychange", this.onVisibilityChange);
-    this.unsubscribeHost = subscribeHostSessionsChanged(() => {
-      void this.refreshExternal();
-    });
-    void this.refreshExternal();
+    if (document.hidden) {
+      this.clearFallbackTimer();
+      this.detachDomObservers();
+    } else {
+      this.attachDomObservers();
+      this.ensureFallbackTimer();
+      this.requestRefresh(false);
+    }
   }
 
   private stopWatching(): void {
-    if (typeof window === "undefined") return;
+    this.watching = false;
+    this.clearFallbackTimer();
+    this.detachDomObservers();
+    if (typeof window !== "undefined") {
+      window.removeEventListener("focus", this.onWindowFocus);
+      document.removeEventListener("visibilitychange", this.onVisibilityChange);
+    }
+    this.unsubscribeHost?.();
+    this.unsubscribeHost = null;
+    this.refreshQueued = false;
+    this.refreshQueuedForce = false;
+  }
+
+  private readonly onWindowFocus = () => {
+    this.requestRefresh(false);
+  };
+
+  private readonly onVisibilityChange = () => {
+    if (document.hidden) {
+      this.clearFallbackTimer();
+      this.detachDomObservers();
+      return;
+    }
+    if (!this.watching) return;
+    this.attachDomObservers();
+    this.ensureFallbackTimer();
+    this.requestRefresh(false);
+  };
+
+  private ensureFallbackTimer(): void {
+    if (
+      this.pollTimer !== null ||
+      this.pollMs <= 0 ||
+      this.destroyed ||
+      !this.watching ||
+      (typeof document !== "undefined" && document.hidden)
+    ) {
+      return;
+    }
+    this.pollTimer = window.setInterval(() => {
+      this.requestRefresh(false);
+    }, this.pollMs);
+  }
+
+  private clearFallbackTimer(): void {
     if (this.pollTimer !== null) {
       window.clearInterval(this.pollTimer);
       this.pollTimer = null;
     }
-    window.removeEventListener("focus", this.onWindowFocus);
-    document.removeEventListener("visibilitychange", this.onVisibilityChange);
-    this.unsubscribeHost?.();
-    this.unsubscribeHost = null;
   }
 
-  private readonly onWindowFocus = () => {
-    void this.refreshExternal();
-  };
+  private ensureChipRefs(): void {
+    if (typeof document === "undefined") {
+      this.clearChipRefs();
+      return;
+    }
+    if (
+      this.chipElement?.isConnected &&
+      this.chipModelElement?.isConnected &&
+      this.chipLevelElement?.isConnected
+    ) {
+      return;
+    }
+    this.chipElement = document.querySelector(".composer-model-thinking");
+    this.chipModelElement =
+      this.chipElement?.querySelector(".composer-model-thinking-model") ?? null;
+    this.chipLevelElement =
+      this.chipElement?.querySelector(".composer-model-thinking-level") ?? null;
+  }
 
-  private readonly onVisibilityChange = () => {
-    if (!document.hidden) void this.refreshExternal();
-  };
+  private clearChipRefs(): void {
+    this.chipElement = null;
+    this.chipModelElement = null;
+    this.chipLevelElement = null;
+  }
 
-  private async refreshExternal(): Promise<void> {
-    if (this.refreshing || this.committing) return;
+  private readDomState(): DomState {
+    if (typeof document === "undefined") {
+      return { sessionId: null, signature: "", chipPresent: false, chipModel: "", chipLevel: "" };
+    }
+    this.ensureChipRefs();
+    const pane = document.querySelector('.session-pane[data-visible="true"]');
+    const rawPaneId = pane?.getAttribute("data-session-pane");
+    const sessionId = rawPaneId && rawPaneId.trim() ? rawPaneId.trim() : null;
+    const chipPresent = Boolean(this.chipElement);
+    const chipModel = (this.chipModelElement?.textContent ?? "").trim();
+    const chipLevel = (this.chipLevelElement?.textContent ?? "").trim();
+    const signature = `${sessionId ?? ""}\u0000${chipPresent ? "1" : "0"}\u0000${chipModel}\u0000${chipLevel}`;
+    return { sessionId, signature, chipPresent, chipModel, chipLevel };
+  }
+
+  private domMatchesSelection(dom: DomState): boolean {
+    if (!dom.chipPresent || !dom.sessionId || !this.activeSessionId || !this.selectionCache) {
+      return false;
+    }
+    if (dom.sessionId !== this.activeSessionId) return false;
+    const selected = this.selectionCache;
+    const slash = selected.modelId.indexOf("/");
+    const modelId = slash >= 0 ? selected.modelId.slice(slash + 1) : selected.modelId;
+    const modelName = this.models.find((model) => model.id === selected.modelId)?.name;
+    if (dom.chipModel !== modelId && dom.chipModel !== modelName) return false;
+    return dom.chipLevel === (selected.level ?? "");
+  }
+
+  private attachDomObservers(): void {
+    if (typeof document === "undefined" || !document.body) return;
+    if (!this.paneObserver) {
+      this.paneObserver = new MutationObserver(() => this.handleDomChange());
+      this.paneObserver.observe(document.body, {
+        attributes: true,
+        subtree: true,
+        attributeFilter: ["data-visible", "data-session-pane"],
+      });
+    }
+    this.bindChipObserver();
+  }
+
+  private bindChipObserver(): void {
+    if (
+      typeof document === "undefined" ||
+      !document.body ||
+      this.destroyed ||
+      !this.watching ||
+      document.hidden
+    ) {
+      return;
+    }
+    this.ensureChipRefs();
+    const root = this.chipElement;
+    if (!root) {
+      if (this.chipObserver) {
+        this.chipObserver.disconnect();
+        this.chipObserver = null;
+        this.chipObserverTarget = null;
+      }
+      return;
+    }
+    if (this.chipObserver && this.chipObserverTarget === root) return;
+    this.chipObserver?.disconnect();
+    const observer = new MutationObserver(() => this.handleDomChange());
+    observer.observe(root, { childList: true, subtree: true, characterData: true });
+    this.chipObserver = observer;
+    this.chipObserverTarget = root;
+  }
+
+  private detachDomObservers(): void {
+    this.paneObserver?.disconnect();
+    this.paneObserver = null;
+    this.chipObserver?.disconnect();
+    this.chipObserver = null;
+    this.chipObserverTarget = null;
+    this.clearChipRefs();
+  }
+
+  private handleDomChange(): void {
+    if (this.destroyed || !this.watching) return;
     if (typeof document !== "undefined" && document.hidden) return;
+    this.bindChipObserver();
+    this.requestRefresh(false);
+  }
+
+  private requestRefresh(force: boolean): void {
+    if (this.destroyed || !this.watching) return;
+    if (typeof document !== "undefined" && document.hidden) return;
+    if (this.refreshing || this.committing) {
+      this.refreshQueued = true;
+      this.refreshQueuedForce = this.refreshQueuedForce || force;
+      return;
+    }
+    void this.refreshExternal(force);
+  }
+
+  private flushQueuedRefresh(): void {
+    if (!this.refreshQueued) return;
+    const force = this.refreshQueuedForce;
+    this.refreshQueued = false;
+    this.refreshQueuedForce = false;
+    if (this.destroyed || !this.watching) return;
+    if (this.committing) {
+      // Never overlap a commit; keep the queued sync for after it settles.
+      this.refreshQueued = true;
+      this.refreshQueuedForce = force;
+      return;
+    }
+    if (this.refreshing) {
+      this.refreshQueued = true;
+      this.refreshQueuedForce = force;
+      return;
+    }
+    if (typeof document !== "undefined" && document.hidden) return;
+    void this.refreshExternal(force);
+  }
+
+  private async refreshExternal(force = false): Promise<void> {
+    if (this.destroyed || !this.watching) return;
+    if (typeof document !== "undefined" && document.hidden) return;
+    if (this.refreshing || this.committing) {
+      this.refreshQueued = true;
+      this.refreshQueuedForce = this.refreshQueuedForce || force;
+      return;
+    }
     this.refreshing = true;
     try {
-      const sessionId = await resolveActiveSessionId();
+      this.bindChipObserver();
+      const dom = this.readDomState();
+      if (!force && dom.chipPresent) {
+        if (dom.signature === this.lastDomSignature) return;
+        if (this.domMatchesSelection(dom)) {
+          this.lastDomSignature = dom.signature;
+          return;
+        }
+      }
+      const sessionId = dom.sessionId ?? (await resolveActiveSessionId());
       if (!sessionId) return;
       const next = selectionFromSession(await readHostSession(sessionId));
       if (!next) return;
       const key = selectionKey(next);
-      if (key === this.lastObservedKey) return;
+      const changed = key !== this.lastObservedKey || sessionId !== this.activeSessionId;
+      this.activeSessionId = sessionId;
+      this.selectionCache = { ...next };
       this.lastObservedKey = key;
-      this.selectionCache = next;
+      this.lastDomSignature = this.readDomState().signature;
+      if (!changed) return;
       for (const listener of [...this.listeners]) {
         try {
-          listener();
+          // Pass the already-read snapshot so UI subscribers do not spend a
+          // second sessionGet IPC for the same external change.
+          listener({ ...next });
         } catch {
           // Listener isolation: one failing subscriber must not stop the others.
         }
       }
     } catch {
-      // Transient bridge failures are ignored; the next tick retries.
+      // Transient bridge failures are ignored; the next event/tick retries.
     } finally {
       this.refreshing = false;
+      this.flushQueuedRefresh();
     }
   }
 }

@@ -125,6 +125,20 @@ function installSessionPane(sessionId = "sess-1") {
   document.body.innerHTML = `<div class="session-pane" data-visible="true" data-session-pane="${sessionId}"></div>`;
 }
 
+function installNativeChip(modelId = "gpt-6.1-terra", level = "medium") {
+  const chip = document.createElement("div");
+  chip.className = "composer-model-thinking";
+  const model = document.createElement("span");
+  model.className = "composer-model-thinking-model";
+  model.textContent = modelId;
+  const levelEl = document.createElement("span");
+  levelEl.className = "composer-model-thinking-level";
+  levelEl.textContent = level;
+  chip.append(model, levelEl);
+  document.body.appendChild(chip);
+  return { chip, model, level: levelEl };
+}
+
 function makeAdapter() {
   return new PiModelEffortAdapter({
     pollMs: 0,
@@ -328,6 +342,99 @@ describe("PiModelEffortAdapter", () => {
     window.dispatchEvent(new Event("focus"));
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  it("skips redundant sessionGet reads and passes one snapshot per event-driven change", async () => {
+    const { bridge, session } = installMockBridge();
+    // This test isolates the adapter's own focus/DOM paths; the generic mock
+    // bridge emits a host event on focus, which would legitimately force a read.
+    bridge.on.mockImplementation(() => () => {});
+    const chip = installNativeChip("gpt-6.1-terra", "medium");
+    const adapter = makeAdapter();
+    await adapter.listModels();
+    await adapter.getSelection();
+    bridge.invoke.mockClear();
+    const listener = vi.fn();
+    const unsubscribe = adapter.subscribe(listener);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(listener).not.toHaveBeenCalled();
+    expect(
+      bridge.invoke.mock.calls.filter((call) => call[0] === "pi-desktop/session/get"),
+    ).toHaveLength(0);
+
+    // Focus without a native change stays IPC-free.
+    window.dispatchEvent(new Event("focus"));
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(
+      bridge.invoke.mock.calls.filter((call) => call[0] === "pi-desktop/session/get"),
+    ).toHaveLength(0);
+
+    // External change updates the native chip and host session; one read, one snapshot.
+    session.thinkingLevel = "xhigh";
+    chip.level.textContent = "xhigh";
+    window.dispatchEvent(new Event("focus"));
+    await vi.waitFor(() => expect(listener).toHaveBeenCalledTimes(1));
+    expect(listener.mock.calls[0]?.[0]).toEqual({
+      modelId: "openai/gpt-6.1-terra",
+      level: "xhigh",
+    });
+    expect(
+      bridge.invoke.mock.calls.filter((call) => call[0] === "pi-desktop/session/get"),
+    ).toHaveLength(1);
+    unsubscribe();
+  });
+
+  it("commits from the cached session without an extra sessionGet", async () => {
+    const { bridge } = installMockBridge();
+    const adapter = makeAdapter();
+    await adapter.listModels();
+    await adapter.getSelection();
+    bridge.invoke.mockClear();
+    const saved = await adapter.setEffort({ modelId: "openai/gpt-6.1-terra", level: "high" });
+    expect(saved).toEqual({ modelId: "openai/gpt-6.1-terra", level: "high" });
+    expect(bridge.invoke).toHaveBeenCalledTimes(1);
+    expect(bridge.invoke).toHaveBeenCalledWith(
+      "pi-desktop/session/configureModel",
+      "sess-1",
+      { providerId: "openai", modelId: "gpt-6.1-terra", thinkingLevel: "high" },
+    );
+  });
+
+  it("keeps only a low-frequency fallback timer, pauses it while hidden and clears it on destroy", async () => {
+    const originalHidden = Object.getOwnPropertyDescriptor(document, "hidden");
+    vi.useFakeTimers();
+    try {
+      installMockBridge();
+      const adapter = new PiModelEffortAdapter({
+        callPlugin: async <T,>() => ({ models: HOST_MODELS }) as T,
+      });
+      await adapter.listModels();
+      await adapter.getSelection();
+      const listener = vi.fn();
+      const unsubscribe = adapter.subscribe(listener);
+      expect(vi.getTimerCount()).toBeGreaterThanOrEqual(1);
+
+      // 14s is still inside the 15s fallback window.
+      await vi.advanceTimersByTimeAsync(14_000);
+      expect(listener).not.toHaveBeenCalled();
+
+      Object.defineProperty(document, "hidden", { configurable: true, value: true });
+      document.dispatchEvent(new Event("visibilitychange"));
+      expect(vi.getTimerCount()).toBe(0);
+
+      Object.defineProperty(document, "hidden", { configurable: true, value: false });
+      document.dispatchEvent(new Event("visibilitychange"));
+      expect(vi.getTimerCount()).toBeGreaterThanOrEqual(1);
+
+      adapter.destroy();
+      unsubscribe();
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+      if (originalHidden) Object.defineProperty(document, "hidden", originalHidden);
+      else delete (document as unknown as { hidden?: boolean }).hidden;
+    }
   });
 
   it("surfaces a missing active session and missing local bridge clearly", async () => {

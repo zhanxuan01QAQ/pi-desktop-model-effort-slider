@@ -43,6 +43,11 @@ export interface ModelEffortAdapter {
   setModel(next: ModelEffortSelection): Promise<ModelEffortSelection>;
   /** Optional: only used when a model declares optionalSpecialMode. */
   /** Optional: follow external host changes (session switch, model changed elsewhere). */
-  subscribe?(listener: () => void): () => void;
+  /**
+   * Optional: follow external host changes (session switch, model/level changed
+   * elsewhere). Adapters may pass the already-read selection snapshot so the
+   * selector does not issue a second read; legacy no-arg notifications still work.
+   */
+  subscribe?(listener: (selection?: ModelEffortSelection) => void): () => void;
   setSpecialMode?(modelId: string, specialId: string | null): Promise<ModelEffortSelection>;
 }

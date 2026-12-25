@@ -107,28 +107,37 @@ export function ModelEffortSelector({
   }, [adapter]);
 
   // Follow external host changes (session switches, model/level changed elsewhere)
-  // without clobbering an in-flight local commit.
+  // without clobbering an in-flight local commit. Real adapters pass the
+  // already-read snapshot, avoiding a duplicate sessionGet IPC.
   useEffect(() => {
     if (!adapter.subscribe || !models) return;
     const generation = generationRef.current;
     let cancelled = false;
-    const unsubscribe = adapter.subscribe(() => {
+    const applyExternal = (current: ModelEffortSelection | null) => {
+      if (cancelled || !mountedRef.current || pendingRef.current) return;
+      if (!current) return;
+      if (generation !== generationRef.current) return;
+      if (!findModel(models, current.modelId)) return;
+      const normalized = normalizeSelection(models, current);
+      confirmedRef.current = normalized;
+      setSelection((previous) =>
+        previous &&
+        previous.modelId === normalized.modelId &&
+        previous.level === normalized.level
+          ? previous
+          : normalized,
+      );
+    };
+    const unsubscribe = adapter.subscribe((incoming) => {
       if (pendingRef.current) return;
+      if (incoming) {
+        applyExternal(incoming);
+        return;
+      }
+      // Legacy adapters without a snapshot still work through getSelection().
       void (async () => {
         try {
-          const current = await adapter.getSelection();
-          if (cancelled || !mountedRef.current || pendingRef.current) return;
-          if (generation !== generationRef.current) return;
-          if (!findModel(models, current.modelId)) return;
-          const normalized = normalizeSelection(models, current);
-          confirmedRef.current = normalized;
-          setSelection((previous) =>
-            previous &&
-            previous.modelId === normalized.modelId &&
-            previous.level === normalized.level
-              ? previous
-              : normalized,
-          );
+          applyExternal(await adapter.getSelection());
         } catch {
           // Background sync failures are non-fatal; the next host change retries.
         }

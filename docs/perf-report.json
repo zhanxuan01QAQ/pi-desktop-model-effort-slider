@@ -1,0 +1,1025 @@
+{
+  "generatedAt": "2026-12-25T10:49:23.360Z",
+  "pluginVersion": "0.1.2",
+  "baselineVersion": "0.1.1",
+  "environment": {
+    "browser": "159.0.8154.113",
+    "viewport": "1024x720 @2x",
+    "harness": "/perf/harness.html (real plugin renderer-entry + mocked PI host bridge)",
+    "note": "CPU%=CDP TaskDuration/wall clock; heap=post-GC JSHeapUsedSize; IPC/plugin.call/DOM query counts from harness instrumentation; FPS from Canvas clearRect star frames (headless ~99Hz). Normal test page also runs Vite HMR's 30s ping interval (1 environment timer, present in both baseline and after; not part of the plugin)."
+  },
+  "summary": {
+    "idle30s": {
+      "ipcTotal": {
+        "before": 34,
+        "after": 0
+      },
+      "pluginCallTotal": {
+        "before": 10,
+        "after": 1
+      },
+      "domQueries": {
+        "before": 55,
+        "after": 2
+      },
+      "cpuPct": {
+        "before": 0.03,
+        "after": 0.02
+      },
+      "heapDeltaMB": {
+        "before": 0.01,
+        "after": 0
+      }
+    },
+    "activeNormal4s": {
+      "ipcTotal": {
+        "before": 4,
+        "after": 0
+      },
+      "pluginCallTotal": {
+        "before": 1,
+        "after": 0
+      },
+      "domQueries": {
+        "before": 7,
+        "after": 0
+      },
+      "cpuPct": {
+        "before": 0.04,
+        "after": 0.02
+      }
+    },
+    "hidden": {
+      "pluginTimers": {
+        "before": 3,
+        "after": 0
+      },
+      "activeIntervalsIncludingViteEnvTimer": {
+        "before": 4,
+        "after": 1
+      },
+      "domQueries": {
+        "before": 3,
+        "after": 0
+      },
+      "pluginCallTotal": {
+        "before": 1,
+        "after": 0
+      },
+      "mutationCallbacks": {
+        "before": 0,
+        "after": 0
+      }
+    },
+    "commitEffort": {
+      "latencyMs": {
+        "before": 7.1,
+        "after": 7.1
+      },
+      "ipcTotal": {
+        "before": 3,
+        "after": 1
+      },
+      "ipcDetailBefore": {
+        "pi-desktop/session/get": 2,
+        "pi-desktop/session/configureModel": 1
+      },
+      "ipcDetailAfter": {
+        "pi-desktop/session/configureModel": 1
+      }
+    },
+    "switchSession": {
+      "latencyMs": {
+        "before": 1.1,
+        "after": 1.1
+      },
+      "ipcTotal": {
+        "before": 2,
+        "after": 1
+      },
+      "ipcDetailBefore": {
+        "pi-desktop/session/get": 2
+      },
+      "ipcDetailAfter": {
+        "pi-desktop/session/get": 1
+      }
+    },
+    "ultraActive4s": {
+      "starFps": {
+        "before": 99,
+        "after": 99
+      },
+      "rafFrames": {
+        "before": 396,
+        "after": 396
+      },
+      "ipcTotal": {
+        "before": 4,
+        "after": 0
+      },
+      "pluginCallTotal": {
+        "before": 1,
+        "after": 0
+      },
+      "cpuPct": {
+        "before": 2.15,
+        "after": 2.92
+      },
+      "note": "Animation code unchanged; single-run CPU difference is headless measurement noise (a prior after-run measured 2.20%)."
+    },
+    "ultraHidden3s": {
+      "rafFired": {
+        "before": 0,
+        "after": 0
+      },
+      "rafPending": {
+        "before": 0,
+        "after": 0
+      },
+      "pluginCallTotal": {
+        "before": 1,
+        "after": 0
+      },
+      "domQueries": {
+        "before": 3,
+        "after": 0
+      }
+    },
+    "ultraClosed2s": {
+      "ipcTotal": {
+        "before": 2,
+        "after": 0
+      },
+      "rafPending": {
+        "before": 0,
+        "after": 0
+      },
+      "rafFired": {
+        "before": 0,
+        "after": 0
+      },
+      "canvasCount": {
+        "before": 0,
+        "after": 0
+      }
+    },
+    "openClose2x15": {
+      "ipcTotal": {
+        "before": 11,
+        "after": 0
+      },
+      "domQueries": {
+        "before": 78,
+        "after": 60
+      },
+      "heapDeltaMB": {
+        "before": 1.17,
+        "after": 1.18
+      },
+      "block2HeapDeltaMB": {
+        "before": 0.21,
+        "after": 0.21
+      },
+      "resizeObserversActive": {
+        "before": 0,
+        "after": 0
+      },
+      "rafPending": {
+        "before": 0,
+        "after": 0
+      },
+      "pluginTimerLeak": {
+        "before": 0,
+        "after": 0
+      }
+    },
+    "unloadCleanup": {
+      "pluginTimers": {
+        "before": 0,
+        "after": 0
+      },
+      "activeIntervalsIncludingViteEnvTimer": {
+        "before": 1,
+        "after": 1
+      },
+      "rafPending": {
+        "before": 0,
+        "after": 0
+      },
+      "canvasCount": {
+        "before": 0,
+        "after": 0
+      },
+      "pluginObserversRemaining": {
+        "before": 0,
+        "after": 0
+      },
+      "pluginListenersRemaining": {
+        "before": 0,
+        "after": 0
+      },
+      "note": "Harness baseline includes one lazy Playwright-injected listener and one Vite HMR ping timer; plugin-added focus/visibility listeners return to zero after unload (verified by listenerTypes)."
+    }
+  },
+  "scenarios": {
+    "idle-10s": {
+      "before": {
+        "durationMs": 10001.2,
+        "cpuPct": 0.04,
+        "scriptPct": 0.01,
+        "layoutPct": 0,
+        "stylePct": 0,
+        "ipc": {
+          "pi-desktop/session/get": 11
+        },
+        "ipcTotal": 11,
+        "pluginCalls": {
+          "preferences.get": 3
+        },
+        "pluginCallTotal": 3,
+        "domQueries": 18,
+        "mutationCallbacks": 0,
+        "activeIntervals": 4,
+        "activeTimeouts": 0,
+        "listenersActive": 17,
+        "listenersPluginActive": 4,
+        "observersActive": 2,
+        "resizeObserversActive": 0,
+        "rafFired": 0,
+        "rafFps": 0,
+        "starFrames": 0,
+        "starFps": 0,
+        "burstFrames": 0,
+        "rafPending": 0,
+        "canvasCount": 0,
+        "popoverOpen": false,
+        "panelUltra": null,
+        "triggerText": "gpt-6.1-terra·medium",
+        "heapStartMB": 3.34,
+        "heapAfterGcMB": 3.59,
+        "heapDeltaMB": 0.25,
+        "nodes": 73
+      },
+      "after": {
+        "durationMs": 10001,
+        "cpuPct": 0.03,
+        "scriptPct": 0,
+        "layoutPct": 0,
+        "stylePct": 0,
+        "ipc": {},
+        "ipcTotal": 0,
+        "pluginCalls": {},
+        "pluginCallTotal": 0,
+        "domQueries": 0,
+        "mutationCallbacks": 0,
+        "activeIntervals": 3,
+        "activeTimeouts": 0,
+        "listenersActive": 20,
+        "listenersPluginActive": 7,
+        "observersActive": 5,
+        "resizeObserversActive": 0,
+        "rafFired": 0,
+        "rafFps": 0,
+        "starFrames": 0,
+        "starFps": 0,
+        "burstFrames": 0,
+        "rafPending": 0,
+        "canvasCount": 0,
+        "popoverOpen": false,
+        "panelUltra": null,
+        "triggerText": "gpt-6.1-terra·medium",
+        "heapStartMB": 3.36,
+        "heapAfterGcMB": 3.59,
+        "heapDeltaMB": 0.23,
+        "nodes": 73
+      }
+    },
+    "long-idle-30s": {
+      "before": {
+        "durationMs": 30000.8,
+        "cpuPct": 0.03,
+        "scriptPct": 0.01,
+        "layoutPct": 0,
+        "stylePct": 0,
+        "ipc": {
+          "pi-desktop/session/get": 34
+        },
+        "ipcTotal": 34,
+        "pluginCalls": {
+          "preferences.get": 10
+        },
+        "pluginCallTotal": 10,
+        "domQueries": 55,
+        "mutationCallbacks": 0,
+        "activeIntervals": 4,
+        "activeTimeouts": 0,
+        "listenersActive": 17,
+        "listenersPluginActive": 4,
+        "observersActive": 2,
+        "resizeObserversActive": 0,
+        "rafFired": 0,
+        "rafFps": 0,
+        "starFrames": 0,
+        "starFps": 0,
+        "burstFrames": 0,
+        "rafPending": 0,
+        "canvasCount": 0,
+        "popoverOpen": false,
+        "panelUltra": null,
+        "triggerText": "gpt-6.1-terra·medium",
+        "heapStartMB": 3.59,
+        "heapAfterGcMB": 3.6,
+        "heapDeltaMB": 0.01,
+        "nodes": 73
+      },
+      "after": {
+        "durationMs": 30001.6,
+        "cpuPct": 0.02,
+        "scriptPct": 0,
+        "layoutPct": 0,
+        "stylePct": 0,
+        "ipc": {},
+        "ipcTotal": 0,
+        "pluginCalls": {
+          "preferences.get": 1
+        },
+        "pluginCallTotal": 1,
+        "domQueries": 2,
+        "mutationCallbacks": 0,
+        "activeIntervals": 3,
+        "activeTimeouts": 0,
+        "listenersActive": 20,
+        "listenersPluginActive": 7,
+        "observersActive": 5,
+        "resizeObserversActive": 0,
+        "rafFired": 0,
+        "rafFps": 0,
+        "starFrames": 0,
+        "starFps": 0,
+        "burstFrames": 0,
+        "rafPending": 0,
+        "canvasCount": 0,
+        "popoverOpen": false,
+        "panelUltra": null,
+        "triggerText": "gpt-6.1-terra·medium",
+        "heapStartMB": 3.59,
+        "heapAfterGcMB": 3.59,
+        "heapDeltaMB": 0,
+        "nodes": 73
+      }
+    },
+    "active-normal-4s": {
+      "before": {
+        "durationMs": 4001.5,
+        "cpuPct": 0.04,
+        "scriptPct": 0.01,
+        "layoutPct": 0,
+        "stylePct": 0,
+        "ipc": {
+          "pi-desktop/session/get": 4
+        },
+        "ipcTotal": 4,
+        "pluginCalls": {
+          "preferences.get": 1
+        },
+        "pluginCallTotal": 1,
+        "domQueries": 7,
+        "mutationCallbacks": 0,
+        "activeIntervals": 4,
+        "activeTimeouts": 0,
+        "listenersActive": 22,
+        "listenersPluginActive": 9,
+        "observersActive": 2,
+        "resizeObserversActive": 2,
+        "rafFired": 0,
+        "rafFps": 0,
+        "starFrames": 0,
+        "starFps": 0,
+        "burstFrames": 0,
+        "rafPending": 0,
+        "canvasCount": 0,
+        "popoverOpen": true,
+        "panelUltra": "false",
+        "triggerText": "gpt-6.1-terra·medium",
+        "heapStartMB": 5.35,
+        "heapAfterGcMB": 5.35,
+        "heapDeltaMB": 0,
+        "nodes": 114
+      },
+      "after": {
+        "durationMs": 4002.1,
+        "cpuPct": 0.02,
+        "scriptPct": 0,
+        "layoutPct": 0,
+        "stylePct": 0,
+        "ipc": {},
+        "ipcTotal": 0,
+        "pluginCalls": {},
+        "pluginCallTotal": 0,
+        "domQueries": 0,
+        "mutationCallbacks": 0,
+        "activeIntervals": 3,
+        "activeTimeouts": 0,
+        "listenersActive": 25,
+        "listenersPluginActive": 12,
+        "observersActive": 5,
+        "resizeObserversActive": 2,
+        "rafFired": 0,
+        "rafFps": 0,
+        "starFrames": 0,
+        "starFps": 0,
+        "burstFrames": 0,
+        "rafPending": 0,
+        "canvasCount": 0,
+        "popoverOpen": true,
+        "panelUltra": "false",
+        "triggerText": "gpt-6.1-terra·medium",
+        "heapStartMB": 5.34,
+        "heapAfterGcMB": 5.34,
+        "heapDeltaMB": 0,
+        "nodes": 114
+      }
+    },
+    "commit-effort": {
+      "before": {
+        "latencyMs": 7.1,
+        "ipc": {
+          "pi-desktop/session/get": 2,
+          "pi-desktop/session/configureModel": 1
+        },
+        "ipcTotal": 3,
+        "pluginCalls": {
+          "preferences.get": 1
+        },
+        "pluginCallTotal": 1,
+        "domQueries": 11,
+        "mutationCallbacks": 1,
+        "activeIntervals": 4,
+        "activeTimeouts": 0,
+        "listenersActive": 22,
+        "listenersPluginActive": 9,
+        "observersActive": 2,
+        "rafPending": 1,
+        "triggerLevel": "high"
+      },
+      "after": {
+        "latencyMs": 7.1,
+        "ipc": {
+          "pi-desktop/session/configureModel": 1
+        },
+        "ipcTotal": 1,
+        "pluginCalls": {},
+        "pluginCallTotal": 0,
+        "domQueries": 13,
+        "mutationCallbacks": 2,
+        "activeIntervals": 3,
+        "activeTimeouts": 0,
+        "listenersActive": 25,
+        "listenersPluginActive": 12,
+        "observersActive": 5,
+        "rafPending": 1,
+        "triggerLevel": "high"
+      }
+    },
+    "hidden-popover-open-4s": {
+      "before": {
+        "durationMs": 4001.9,
+        "cpuPct": 0.16,
+        "scriptPct": 0.03,
+        "layoutPct": 0.01,
+        "stylePct": 0.02,
+        "ipc": {},
+        "ipcTotal": 0,
+        "pluginCalls": {
+          "preferences.get": 1
+        },
+        "pluginCallTotal": 1,
+        "domQueries": 3,
+        "mutationCallbacks": 0,
+        "activeIntervals": 4,
+        "activeTimeouts": 0,
+        "listenersActive": 22,
+        "listenersPluginActive": 9,
+        "observersActive": 2,
+        "resizeObserversActive": 2,
+        "rafFired": 10,
+        "rafFps": 2.5,
+        "starFrames": 0,
+        "starFps": 0,
+        "burstFrames": 0,
+        "rafPending": 0,
+        "canvasCount": 0,
+        "popoverOpen": true,
+        "panelUltra": "false",
+        "triggerText": "gpt-6.1-terra·high",
+        "heapStartMB": 5.76,
+        "heapAfterGcMB": 5.77,
+        "heapDeltaMB": 0.01,
+        "nodes": 114
+      },
+      "after": {
+        "durationMs": 4001.8,
+        "cpuPct": 0.12,
+        "scriptPct": 0.02,
+        "layoutPct": 0.01,
+        "stylePct": 0.02,
+        "ipc": {},
+        "ipcTotal": 0,
+        "pluginCalls": {},
+        "pluginCallTotal": 0,
+        "domQueries": 0,
+        "mutationCallbacks": 0,
+        "activeIntervals": 1,
+        "activeTimeouts": 0,
+        "listenersActive": 25,
+        "listenersPluginActive": 12,
+        "observersActive": 3,
+        "resizeObserversActive": 2,
+        "rafFired": 10,
+        "rafFps": 2.5,
+        "starFrames": 0,
+        "starFps": 0,
+        "burstFrames": 0,
+        "rafPending": 0,
+        "canvasCount": 0,
+        "popoverOpen": true,
+        "panelUltra": "false",
+        "triggerText": "gpt-6.1-terra·high",
+        "heapStartMB": 5.75,
+        "heapAfterGcMB": 5.76,
+        "heapDeltaMB": 0.01,
+        "nodes": 114
+      }
+    },
+    "hidden-collapsed-4s": {
+      "before": {
+        "durationMs": 4001.3,
+        "cpuPct": 0.04,
+        "scriptPct": 0,
+        "layoutPct": 0,
+        "stylePct": 0,
+        "ipc": {},
+        "ipcTotal": 0,
+        "pluginCalls": {
+          "preferences.get": 1
+        },
+        "pluginCallTotal": 1,
+        "domQueries": 3,
+        "mutationCallbacks": 0,
+        "activeIntervals": 4,
+        "activeTimeouts": 0,
+        "listenersActive": 17,
+        "listenersPluginActive": 4,
+        "observersActive": 2,
+        "resizeObserversActive": 0,
+        "rafFired": 0,
+        "rafFps": 0,
+        "starFrames": 0,
+        "starFps": 0,
+        "burstFrames": 0,
+        "rafPending": 0,
+        "canvasCount": 0,
+        "popoverOpen": false,
+        "panelUltra": null,
+        "triggerText": "gpt-6.1-terra·high",
+        "heapStartMB": 5.64,
+        "heapAfterGcMB": 5.65,
+        "heapDeltaMB": 0,
+        "nodes": 80
+      },
+      "after": {
+        "durationMs": 4001.4,
+        "cpuPct": 0.02,
+        "scriptPct": 0,
+        "layoutPct": 0,
+        "stylePct": 0,
+        "ipc": {},
+        "ipcTotal": 0,
+        "pluginCalls": {},
+        "pluginCallTotal": 0,
+        "domQueries": 0,
+        "mutationCallbacks": 0,
+        "activeIntervals": 1,
+        "activeTimeouts": 0,
+        "listenersActive": 20,
+        "listenersPluginActive": 7,
+        "observersActive": 3,
+        "resizeObserversActive": 0,
+        "rafFired": 0,
+        "rafFps": 0,
+        "starFrames": 0,
+        "starFps": 0,
+        "burstFrames": 0,
+        "rafPending": 0,
+        "canvasCount": 0,
+        "popoverOpen": false,
+        "panelUltra": null,
+        "triggerText": "gpt-6.1-terra·high",
+        "heapStartMB": 5.64,
+        "heapAfterGcMB": 5.64,
+        "heapDeltaMB": 0,
+        "nodes": 80
+      }
+    },
+    "switch-session": {
+      "before": {
+        "latencyMs": 1.1,
+        "ipc": {
+          "pi-desktop/session/get": 2
+        },
+        "ipcTotal": 2,
+        "pluginCalls": {},
+        "pluginCallTotal": 0,
+        "domQueries": 6,
+        "mutationCallbacks": 1,
+        "activeIntervals": 4,
+        "activeTimeouts": 0,
+        "listenersActive": 17,
+        "listenersPluginActive": 4,
+        "observersActive": 2,
+        "rafPending": 0,
+        "triggerText": "gemini-4-argon·low"
+      },
+      "after": {
+        "latencyMs": 1.1,
+        "ipc": {
+          "pi-desktop/session/get": 1
+        },
+        "ipcTotal": 1,
+        "pluginCalls": {},
+        "pluginCallTotal": 0,
+        "domQueries": 9,
+        "mutationCallbacks": 4,
+        "activeIntervals": 3,
+        "activeTimeouts": 0,
+        "listenersActive": 20,
+        "listenersPluginActive": 7,
+        "observersActive": 5,
+        "rafPending": 0,
+        "triggerText": "gemini-4-argon·low"
+      }
+    },
+    "open-close-2x15": {
+      "before": {
+        "ipc": {
+          "pi-desktop/session/get": 11
+        },
+        "ipcTotal": 11,
+        "pluginCalls": {
+          "preferences.get": 3
+        },
+        "pluginCallTotal": 3,
+        "domQueries": 78,
+        "mutationCallbacks": 0,
+        "activeIntervals": 4,
+        "activeTimeouts": 0,
+        "listenersActive": 17,
+        "listenersPluginActive": 4,
+        "observersActive": 2,
+        "resizeObserversActive": 0,
+        "rafPending": 0,
+        "canvasCount": 0,
+        "popoverOpen": false,
+        "heapDeltaMB": 1.17,
+        "heapBeforeMB": 5.65,
+        "heapAfterBlock1MB": 6.61,
+        "heapAfterMB": 6.82,
+        "block2HeapDeltaMB": 0.21,
+        "block1Ms": 5046.4,
+        "block2Ms": 4998.6
+      },
+      "after": {
+        "ipc": {},
+        "ipcTotal": 0,
+        "pluginCalls": {},
+        "pluginCallTotal": 0,
+        "domQueries": 60,
+        "mutationCallbacks": 0,
+        "activeIntervals": 3,
+        "activeTimeouts": 0,
+        "listenersActive": 20,
+        "listenersPluginActive": 7,
+        "observersActive": 5,
+        "resizeObserversActive": 0,
+        "rafPending": 0,
+        "canvasCount": 0,
+        "popoverOpen": false,
+        "heapDeltaMB": 1.18,
+        "heapBeforeMB": 5.65,
+        "heapAfterBlock1MB": 6.62,
+        "heapAfterMB": 6.83,
+        "block2HeapDeltaMB": 0.21,
+        "block1Ms": 5003.9,
+        "block2Ms": 4964.3
+      }
+    },
+    "unload-cleanup": {
+      "before": {
+        "activeIntervals": 1,
+        "activeTimeouts": 0,
+        "listenersActive": 14,
+        "listenersPluginActive": 1,
+        "observersActive": 1,
+        "resizeObserversActive": 0,
+        "rafPending": 0,
+        "canvasCount": 0,
+        "popoverOpen": false,
+        "hasActiveAttr": false,
+        "hasStyle": false
+      },
+      "after": {
+        "activeIntervals": 1,
+        "activeTimeouts": 0,
+        "listenersActive": 14,
+        "listenersPluginActive": 1,
+        "observersActive": 1,
+        "resizeObserversActive": 0,
+        "rafPending": 0,
+        "canvasCount": 0,
+        "popoverOpen": false,
+        "hasActiveAttr": false,
+        "hasStyle": false
+      }
+    },
+    "ultra-ready": {
+      "before": {
+        "canvasCount": 2,
+        "popoverOpen": true,
+        "panelUltra": "true",
+        "triggerLevel": "max"
+      },
+      "after": {
+        "canvasCount": 2,
+        "popoverOpen": true,
+        "panelUltra": "true",
+        "triggerLevel": "max"
+      }
+    },
+    "ultra-active-4s": {
+      "before": {
+        "durationMs": 4000.4,
+        "cpuPct": 2.15,
+        "scriptPct": 0.37,
+        "layoutPct": 0,
+        "stylePct": 0.3,
+        "ipc": {
+          "pi-desktop/session/get": 4
+        },
+        "ipcTotal": 4,
+        "pluginCalls": {
+          "preferences.get": 1
+        },
+        "pluginCallTotal": 1,
+        "domQueries": 7,
+        "mutationCallbacks": 0,
+        "activeIntervals": 3,
+        "activeTimeouts": 0,
+        "listenersActive": 23,
+        "listenersPluginActive": 10,
+        "observersActive": 2,
+        "resizeObserversActive": 2,
+        "rafFired": 396,
+        "rafFps": 99,
+        "starFrames": 396,
+        "starFps": 99,
+        "burstFrames": 396,
+        "rafPending": 1,
+        "canvasCount": 2,
+        "popoverOpen": true,
+        "panelUltra": "true",
+        "triggerText": "gpt-6.1-terra·max",
+        "heapStartMB": 5.99,
+        "heapAfterGcMB": 6,
+        "heapDeltaMB": 0,
+        "nodes": 137
+      },
+      "after": {
+        "durationMs": 4000.4,
+        "cpuPct": 2.92,
+        "scriptPct": 0.52,
+        "layoutPct": 0,
+        "stylePct": 0.46,
+        "ipc": {},
+        "ipcTotal": 0,
+        "pluginCalls": {},
+        "pluginCallTotal": 0,
+        "domQueries": 0,
+        "mutationCallbacks": 0,
+        "activeIntervals": 2,
+        "activeTimeouts": 0,
+        "listenersActive": 26,
+        "listenersPluginActive": 13,
+        "observersActive": 5,
+        "resizeObserversActive": 2,
+        "rafFired": 396,
+        "rafFps": 99,
+        "starFrames": 396,
+        "starFps": 99,
+        "burstFrames": 396,
+        "rafPending": 1,
+        "canvasCount": 2,
+        "popoverOpen": true,
+        "panelUltra": "true",
+        "triggerText": "gpt-6.1-terra·max",
+        "heapStartMB": 6.01,
+        "heapAfterGcMB": 6.01,
+        "heapDeltaMB": 0,
+        "nodes": 137
+      }
+    },
+    "ultra-hidden-3s": {
+      "before": {
+        "durationMs": 3000.9,
+        "cpuPct": 0.12,
+        "scriptPct": 0.01,
+        "layoutPct": 0,
+        "stylePct": 0.01,
+        "ipc": {},
+        "ipcTotal": 0,
+        "pluginCalls": {
+          "preferences.get": 1
+        },
+        "pluginCallTotal": 1,
+        "domQueries": 3,
+        "mutationCallbacks": 0,
+        "activeIntervals": 3,
+        "activeTimeouts": 0,
+        "listenersActive": 23,
+        "listenersPluginActive": 10,
+        "observersActive": 2,
+        "resizeObserversActive": 2,
+        "rafFired": 0,
+        "rafFps": 0,
+        "starFrames": 0,
+        "starFps": 0,
+        "burstFrames": 0,
+        "rafPending": 0,
+        "canvasCount": 2,
+        "popoverOpen": true,
+        "panelUltra": "true",
+        "triggerText": "gpt-6.1-terra·max",
+        "heapStartMB": 6,
+        "heapAfterGcMB": 6,
+        "heapDeltaMB": 0,
+        "nodes": 137
+      },
+      "after": {
+        "durationMs": 3001.4,
+        "cpuPct": 0.12,
+        "scriptPct": 0,
+        "layoutPct": 0,
+        "stylePct": 0.01,
+        "ipc": {},
+        "ipcTotal": 0,
+        "pluginCalls": {},
+        "pluginCallTotal": 0,
+        "domQueries": 0,
+        "mutationCallbacks": 0,
+        "activeIntervals": 0,
+        "activeTimeouts": 0,
+        "listenersActive": 26,
+        "listenersPluginActive": 13,
+        "observersActive": 3,
+        "resizeObserversActive": 2,
+        "rafFired": 0,
+        "rafFps": 0,
+        "starFrames": 0,
+        "starFps": 0,
+        "burstFrames": 0,
+        "rafPending": 0,
+        "canvasCount": 2,
+        "popoverOpen": true,
+        "panelUltra": "true",
+        "triggerText": "gpt-6.1-terra·max",
+        "heapStartMB": 6.02,
+        "heapAfterGcMB": 6.02,
+        "heapDeltaMB": 0,
+        "nodes": 137
+      }
+    },
+    "ultra-closed-2s": {
+      "before": {
+        "durationMs": 2002.7,
+        "cpuPct": 0.06,
+        "scriptPct": 0.01,
+        "layoutPct": 0,
+        "stylePct": 0,
+        "ipc": {
+          "pi-desktop/session/get": 2
+        },
+        "ipcTotal": 2,
+        "pluginCalls": {},
+        "pluginCallTotal": 0,
+        "domQueries": 4,
+        "mutationCallbacks": 0,
+        "activeIntervals": 3,
+        "activeTimeouts": 0,
+        "listenersActive": 17,
+        "listenersPluginActive": 4,
+        "observersActive": 2,
+        "resizeObserversActive": 0,
+        "rafFired": 0,
+        "rafFps": 0,
+        "starFrames": 0,
+        "starFps": 0,
+        "burstFrames": 0,
+        "rafPending": 0,
+        "canvasCount": 0,
+        "popoverOpen": false,
+        "panelUltra": null,
+        "triggerText": "gpt-6.1-terra·max",
+        "heapStartMB": 5.74,
+        "heapAfterGcMB": 5.74,
+        "heapDeltaMB": 0,
+        "nodes": 80
+      },
+      "after": {
+        "durationMs": 2002,
+        "cpuPct": 0.05,
+        "scriptPct": 0,
+        "layoutPct": 0,
+        "stylePct": 0,
+        "ipc": {},
+        "ipcTotal": 0,
+        "pluginCalls": {},
+        "pluginCallTotal": 0,
+        "domQueries": 0,
+        "mutationCallbacks": 0,
+        "activeIntervals": 2,
+        "activeTimeouts": 0,
+        "listenersActive": 20,
+        "listenersPluginActive": 7,
+        "observersActive": 5,
+        "resizeObserversActive": 0,
+        "rafFired": 0,
+        "rafFps": 0,
+        "starFrames": 0,
+        "starFps": 0,
+        "burstFrames": 0,
+        "rafPending": 0,
+        "canvasCount": 0,
+        "popoverOpen": false,
+        "panelUltra": null,
+        "triggerText": "gpt-6.1-terra·max",
+        "heapStartMB": 5.74,
+        "heapAfterGcMB": 5.74,
+        "heapDeltaMB": 0,
+        "nodes": 80
+      }
+    },
+    "ultra-closed-state": {
+      "before": {
+        "activeIntervals": 3,
+        "activeTimeouts": 0,
+        "listenersPluginActive": 4,
+        "observersActive": 2,
+        "resizeObserversActive": 0,
+        "rafPending": 0,
+        "canvasCount": 0,
+        "popoverOpen": false,
+        "panelUltra": null
+      },
+      "after": {
+        "activeIntervals": 2,
+        "activeTimeouts": 0,
+        "listenersPluginActive": 7,
+        "observersActive": 5,
+        "resizeObserversActive": 0,
+        "rafPending": 0,
+        "canvasCount": 0,
+        "popoverOpen": false,
+        "panelUltra": null
+      }
+    }
+  },
+  "errors": {
+    "before": [],
+    "after": []
+  },
+  "memoryTrendNote": "A separate 4x15 cycle run after the listener-tracking fix showed DOM nodes stable at 80 and heap after GC: 6.41 → 6.66 → 6.78 → 6.86 MB (increments +0.25, +0.12, +0.08 MB), i.e. converging rather than growing linearly.",
+  "checks": {
+    "unitAndIntegrationTests": {
+      "command": "npm test",
+      "result": "3 files, 29 tests passed"
+    },
+    "typecheckAndBuild": {
+      "command": "npm run build",
+      "result": "passed",
+      "rendererBundle": "renderer/index.mjs 369.27 kB (gzip 106.04 kB)"
+    },
+    "visualRegression": {
+      "command": "npm run verify:visual",
+      "result": "49 passed, 0 failed"
+    },
+    "pluginCheck": {
+      "result": "passed",
+      "files": 54,
+      "warning": "renderer.extension high-risk permission requires explicit user grant (expected)"
+    },
+    "pluginPack": {
+      "file": "dist/io.github.zhanxuan01qaq.model-effort-slider-0.1.2.piplug",
+      "bytes": 1515785,
+      "sha256": "9afd00dd18a83ed85b0c30859bc8e25de5d2814fc387362a709307e5da33d85d"
+    }
+  }
+}
