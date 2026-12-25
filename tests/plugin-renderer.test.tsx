@@ -112,7 +112,7 @@ function setupHost(options: { ultraDemo?: boolean } = {}) {
   let registration: SlotRegistration | null = null;
   const disposeSlot = vi.fn();
   const pi: PiRendererApi = {
-    plugin: { id: "local.model-effort-slider", version: "0.1.0" },
+    plugin: { id: "io.github.zhanxuan01qaq.model-effort-slider", version: "0.1.1" },
     slots: {
       register(entry: unknown) {
         registration = entry as SlotRegistration;

@@ -1,7 +1,7 @@
 {
   "name": "model-effort-slider",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "PI-Desktop plugin: Codex-style model + tiered reasoning effort selector backed by the host's real model configuration.",
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 5173",

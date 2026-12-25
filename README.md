@@ -1,6 +1,6 @@
 # 模型与推理强度滑块（PI-Desktop 插件）
 
-这是一个真正的 PI-Desktop 插件（`local.model-effort-slider`）：通过宿主提供的 `composerControl` 渲染插槽，把输入框里原本的「模型 + 思考等级」按钮替换为 Codex 风格的**分档推理强度滑块**，同时保留模型选择入口。模型列表、可用档位、真实默认档位全部来自 PI-Desktop 当前配置，不使用自造档位或 mock 模型。
+这是一个真正的 PI-Desktop 插件（`io.github.zhanxuan01qaq.model-effort-slider`）：通过宿主提供的 `composerControl` 渲染插槽，把输入框里原本的「模型 + 思考等级」按钮替换为 Codex 风格的**分档推理强度滑块**，同时保留模型选择入口。模型列表、可用档位、真实默认档位全部来自 PI-Desktop 当前配置，不使用自造档位或 mock 模型。
 
 ![预览效果（独立预览页，与插件共用同一组件）](docs/screenshots/ultra.png)
 
@@ -22,7 +22,7 @@
 ### 作为插件包安装
 
 1. 在本目录构建插件渲染模块：`npm install && npm run build`（生成 `renderer/index.mjs`，同时在 `dist/` 生成预览站）。
-2. 用 PI-Desktop 的插件工具打包：对目录 `model-effort-slider` 执行 **PluginCheck** → **PluginPack**，得到 `dist/local.model-effort-slider-0.1.0.piplug`。
+2. 用 PI-Desktop 的插件工具打包：对目录 `model-effort-slider` 执行 **PluginCheck** → **PluginPack**，得到 `dist/io.github.zhanxuan01qaq.model-effort-slider-0.1.1.piplug`。
 3. 在 PI-Desktop 插件页选择「安装插件包」安装 `.piplug`，按提示授权 `renderer.extension`（高风险，受信任代码在宿主窗口运行）与 `models.list`。
 
 ### 作为开发插件加载
@@ -46,7 +46,7 @@
 ## 工程结构
 
 ```text
-manifest.json                   PI-Desktop 插件清单（id: local.model-effort-slider）
+manifest.json                   PI-Desktop 插件清单（id: io.github.zhanxuan01qaq.model-effort-slider）
 main.js                         插件主进程：models.list / preferences.get / session.active
 renderer/index.mjs              构建产物：插件渲染入口（单文件 ESM，React/ReactDOM 走宿主 import map）
 src/
