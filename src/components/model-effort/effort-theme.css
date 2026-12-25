@@ -1,0 +1,853 @@
+/* ModelEffortSelector design tokens + component styles.
+   Numeric tokens mirror effort-tokens.ts. No Codex assets or branding are used. */
+
+.mes-root {
+  --mes-panel-width: 260px;
+  --mes-panel-radius: 16px;
+  --mes-track-height: 24px;
+  --mes-thumb-size: 27px;
+  --mes-burst-pad: 8px;
+
+  --mes-panel-bg: #29292a;
+  --mes-panel-border: rgba(255, 255, 255, 0.08);
+  --mes-panel-shadow:
+    0 18px 44px rgba(0, 0, 0, 0.52),
+    0 2px 10px rgba(0, 0, 0, 0.34);
+
+  --mes-text: #f6f8fc;
+  --mes-text-muted: rgba(235, 240, 255, 0.58);
+  --mes-text-faint: rgba(235, 240, 255, 0.36);
+
+  --mes-blue: #008cff;
+  --mes-blue-bright: #6fc3ff;
+  --mes-label-normal: #e9f4ff;
+  --mes-label-max: #f4f9ff;
+  --mes-ultra-text: #cda8ff;
+  --mes-ultra-text-soft: rgba(205, 168, 255, 0.72);
+  --mes-bolt-blue: #8ecbff;
+  --mes-bolt-ultra: #cda8ff;
+  --mes-bolt-muted: rgba(235, 240, 255, 0.36);
+
+  --mes-track-bg: #444445;
+  --mes-thumb-bg: #ffffff;
+  --mes-tick-passed: rgba(255, 255, 255, 0.7);
+  --mes-tick-future: rgba(255, 255, 255, 0.28);
+  --mes-tick-ultra: rgba(255, 255, 255, 0.84);
+  --mes-focus: #8ecbff;
+
+  --mes-hover: rgba(255, 255, 255, 0.07);
+  --mes-selected: rgba(255, 255, 255, 0.08);
+  --mes-search-bg: rgba(255, 255, 255, 0.06);
+  --mes-search-border-focus: rgba(0, 140, 255, 0.55);
+  --mes-option-selected-active: #30353f;
+
+  --mes-trigger-bg: rgba(37, 37, 39, 0.92);
+  --mes-trigger-border: rgba(255, 255, 255, 0.1);
+  --mes-trigger-hover: rgba(49, 49, 53, 0.96);
+  --mes-trigger-text: #e9edf5;
+
+  --mes-danger: #ff9b9b;
+  --mes-error-bg: rgba(255, 105, 105, 0.12);
+
+  font-family:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei UI",
+    "Microsoft YaHei", "PingFang SC", "Noto Sans SC", sans-serif;
+  color: var(--mes-text);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.mes-root:not(.mes-popover) {
+  display: inline-flex;
+  align-items: center;
+}
+
+.mes-root *,
+.mes-root *::before,
+.mes-root *::after {
+  box-sizing: border-box;
+}
+
+.mes-root[data-mes-theme="light"] {
+  --mes-panel-bg: #ffffff;
+  --mes-panel-border: rgba(18, 22, 32, 0.09);
+  --mes-panel-shadow:
+    0 18px 40px rgba(18, 22, 32, 0.18),
+    0 2px 8px rgba(18, 22, 32, 0.08);
+
+  --mes-text: #191c23;
+  --mes-text-muted: rgba(22, 26, 36, 0.58);
+  --mes-text-faint: rgba(22, 26, 36, 0.38);
+
+  --mes-label-normal: #0b6fd6;
+  --mes-label-max: #075fb8;
+  --mes-ultra-text: #7742d8;
+  --mes-ultra-text-soft: rgba(98, 58, 190, 0.74);
+  --mes-bolt-blue: #167edf;
+  --mes-bolt-ultra: #7d48df;
+  --mes-bolt-muted: rgba(22, 26, 36, 0.35);
+
+  --mes-track-bg: #e6e7eb;
+  --mes-tick-passed: rgba(255, 255, 255, 0.92);
+  --mes-tick-future: rgba(22, 26, 36, 0.24);
+  --mes-tick-ultra: rgba(255, 255, 255, 0.9);
+  --mes-focus: #1479d6;
+
+  --mes-hover: rgba(18, 22, 32, 0.05);
+  --mes-selected: rgba(18, 22, 32, 0.055);
+  --mes-search-bg: rgba(18, 22, 32, 0.045);
+  --mes-search-border-focus: rgba(0, 140, 255, 0.45);
+  --mes-option-selected-active: #e7f1fc;
+
+  --mes-trigger-bg: rgba(247, 248, 250, 0.96);
+  --mes-trigger-border: rgba(18, 22, 32, 0.11);
+  --mes-trigger-hover: #eef0f4;
+  --mes-trigger-text: #20242c;
+
+  --mes-danger: #c0392b;
+  --mes-error-bg: rgba(192, 57, 43, 0.08);
+}
+
+/* ------------------------------------------------------------------ trigger */
+
+.mes-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  max-width: 100%;
+  padding: 0 9px 0 8px;
+  margin: 0;
+  border: 1px solid var(--mes-trigger-border);
+  border-radius: 9999px;
+  background: var(--mes-trigger-bg);
+  color: var(--mes-trigger-text);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
+}
+
+.mes-trigger:hover {
+  background: var(--mes-trigger-hover);
+}
+
+.mes-trigger:focus-visible {
+  outline: 2px solid var(--mes-focus);
+  outline-offset: 2px;
+}
+
+.mes-trigger[disabled] {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.mes-trigger-icon {
+  display: inline-flex;
+  flex: none;
+  color: var(--mes-bolt-blue);
+  transition: color 160ms ease;
+}
+
+.mes-trigger-icon.is-ultra {
+  color: var(--mes-bolt-ultra);
+}
+
+.mes-trigger-icon.is-off {
+  color: var(--mes-bolt-muted);
+}
+
+.mes-trigger-model {
+  max-width: 132px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.mes-trigger-sep {
+  color: var(--mes-text-faint);
+}
+
+.mes-trigger-level {
+  color: var(--mes-label-normal);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: color 160ms ease;
+}
+
+.mes-trigger-level.is-ultra {
+  color: var(--mes-ultra-text);
+}
+
+.mes-trigger-chevron {
+  flex: none;
+  color: var(--mes-text-muted);
+  transition: transform 160ms ease;
+}
+
+.mes-trigger-chevron.is-open {
+  transform: rotate(180deg);
+}
+
+/* ------------------------------------------------------------------ popover */
+
+.mes-popover {
+  position: fixed;
+  z-index: 1000;
+  display: block;
+  width: var(--mes-panel-width);
+  max-width: calc(100vw - 16px);
+  padding: 0;
+  background: var(--mes-panel-bg);
+  color: var(--mes-text);
+  border: 1px solid var(--mes-panel-border);
+  border-radius: var(--mes-panel-radius);
+  box-shadow: var(--mes-panel-shadow);
+  overflow: visible;
+  will-change: transform, opacity;
+}
+
+.mes-effort-panel {
+  padding: 12px 16px;
+}
+
+.mes-header {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0;
+}
+.mes-bolt-indicator {
+  position: absolute;
+  left: -2px;
+  top: 2px;
+  display: inline-flex;
+  color: var(--mes-bolt-blue);
+  transition: color 160ms ease;
+}
+
+.mes-bolt-indicator.is-ultra {
+  color: var(--mes-bolt-ultra);
+  filter: drop-shadow(0 0 6px rgba(176, 128, 255, 0.55));
+}
+
+.mes-bolt-indicator.is-off {
+  color: var(--mes-bolt-muted);
+}
+
+.mes-header-main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.mes-effort-line {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 42px;
+  height: 22px;
+}
+
+.mes-effort-label {
+  display: inline-block;
+  color: var(--mes-label-normal);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 22px;
+  white-space: nowrap;
+  transition:
+    color 160ms ease,
+    text-shadow 160ms ease;
+}
+
+.mes-effort-label.is-max {
+  color: var(--mes-label-max);
+}
+
+.mes-effort-label.is-ultra {
+  color: var(--mes-ultra-text);
+  text-shadow: 0 0 14px rgba(176, 128, 255, 0.45);
+}
+
+.mes-effort-label.is-muted {
+  color: var(--mes-text-muted);
+}
+
+.mes-model-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  height: 18px;
+  margin: 1px 0 0;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--mes-text-muted);
+  font: inherit;
+  font-size: 12px;
+  line-height: 18px;
+  cursor: pointer;
+  transition:
+    color 140ms ease,
+    background-color 140ms ease;
+}
+
+.mes-model-link:hover {
+  color: var(--mes-text);
+  background: var(--mes-hover);
+}
+
+.mes-model-link:focus-visible {
+  outline: 2px solid var(--mes-focus);
+  outline-offset: 1px;
+}
+
+.mes-model-link-name {
+  max-width: 190px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.mes-model-link-chevron {
+  flex: none;
+  opacity: 0.65;
+}
+
+.mes-pending-dot {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin-top: -3px;
+  border-radius: 50%;
+  background: var(--mes-blue);
+  animation: mes-pulse 0.9s ease-in-out infinite;
+}
+
+@keyframes mes-pulse {
+  0%,
+  100% {
+    opacity: 0.28;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* ---------------------------------------------------------------- notices */
+
+.mes-notice-area {
+  display: block;
+}
+
+.mes-notice-slot {
+  overflow: hidden;
+}
+
+.mes-warning {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding-top: 4px;
+  color: var(--mes-ultra-text-soft);
+  font-size: 11px;
+  line-height: 15px;
+  white-space: nowrap;
+}
+
+.mes-warning svg {
+  flex: none;
+}
+
+.mes-error {
+  margin-top: 6px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: var(--mes-error-bg);
+  color: var(--mes-danger);
+  font-size: 11px;
+  line-height: 15px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+/* ------------------------------------------------------------------ slider */
+
+.mes-slider-zone {
+  margin-top: 8px;
+}
+
+.mes-slider {
+  position: relative;
+  width: 100%;
+  height: var(--mes-track-height);
+  isolation: isolate;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.mes-track {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: var(--mes-track-bg);
+}
+
+.mes-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 100%;
+  border-radius: 9999px;
+  overflow: hidden;
+  background: transparent;
+  will-change: width;
+}
+
+.mes-fill-blue {
+  position: absolute;
+  left: 0;
+  top: 0;
+  background: var(--mes-blue);
+}
+
+.mes-fill-ultra {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: hidden;
+  will-change: opacity;
+}
+
+.mes-ultra-gradient {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    95deg,
+    #287bf9 0%,
+    #7168f8 36%,
+    #b080ff 68%,
+    #8654f5 100%
+  );
+}
+
+.mes-ultra-sheen {
+  position: absolute;
+  top: -30%;
+  bottom: -30%;
+  left: 0;
+  width: 55%;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.24) 46%,
+    rgba(190, 225, 255, 0.2) 60%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  filter: blur(2px);
+  transform: translateX(-140%);
+  animation: mes-sheen 3.2s linear infinite;
+  will-change: transform;
+}
+
+.mes-ultra-sheen--slow {
+  width: 38%;
+  opacity: 0.42;
+  animation-duration: 4.4s;
+  animation-direction: reverse;
+  background: linear-gradient(
+    90deg,
+    rgba(176, 128, 255, 0) 0%,
+    rgba(176, 128, 255, 0.38) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+}
+
+@keyframes mes-sheen {
+  0% {
+    transform: translateX(-140%);
+  }
+  100% {
+    transform: translateX(320%);
+  }
+}
+
+.mes-star-canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: block;
+  pointer-events: none;
+}
+
+.mes-burst-canvas {
+  position: absolute;
+  left: calc(var(--mes-burst-pad) * -1);
+  top: calc(var(--mes-burst-pad) * -1);
+  z-index: 4;
+  display: block;
+  pointer-events: none;
+}
+
+.mes-ticks {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.mes-tick {
+  position: absolute;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  margin-top: -2px;
+  border-radius: 50%;
+  background: var(--mes-tick-future);
+  transition:
+    background-color 140ms ease,
+    transform 140ms ease;
+}
+
+.mes-tick.is-passed {
+  background: var(--mes-tick-passed);
+}
+
+.mes-tick.is-current {
+  transform: scale(1.05);
+}
+
+.mes-slider.is-ultra .mes-tick.is-passed {
+  background: var(--mes-tick-ultra);
+}
+
+.mes-radix-root {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: pointer;
+}
+
+.mes-radix-track {
+  position: relative;
+  flex-grow: 1;
+  height: 100%;
+  border-radius: 9999px;
+  background: transparent;
+}
+
+.mes-radix-range {
+  position: absolute;
+  height: 100%;
+  background: transparent;
+}
+
+.mes-radix-thumb {
+  display: block;
+  width: var(--mes-thumb-size);
+  height: var(--mes-thumb-size);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  opacity: 0;
+  cursor: grab;
+  outline: none;
+  touch-action: none;
+}
+
+.mes-radix-thumb:active {
+  cursor: grabbing;
+}
+
+.mes-radix-root[data-disabled] {
+  cursor: default;
+}
+
+.mes-thumb {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  z-index: 5;
+  width: var(--mes-thumb-size);
+  height: var(--mes-thumb-size);
+  margin-top: calc(var(--mes-thumb-size) / -2);
+  border-radius: 50%;
+  background: var(--mes-thumb-bg);
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.45),
+    0 0 0 1px rgba(0, 0, 0, 0.06);
+  pointer-events: none;
+  will-change: transform;
+  transition:
+    box-shadow 180ms ease,
+    background-color 160ms ease;
+}
+
+.mes-thumb.is-ultra {
+  box-shadow:
+    0 2px 8px rgba(0, 0, 0, 0.45),
+    0 0 0 1px rgba(255, 255, 255, 0.45),
+    0 0 16px rgba(176, 128, 255, 0.6);
+}
+
+.mes-slider:has(.mes-radix-thumb:focus-visible) .mes-thumb {
+  outline: 2px solid var(--mes-focus);
+  outline-offset: 3px;
+}
+
+.mes-slider.is-ultra:has(.mes-radix-thumb:focus-visible) .mes-thumb {
+  outline-color: var(--mes-ultra-text);
+}
+
+.mes-no-levels {
+  margin-top: 10px;
+  padding: 8px 0 2px;
+  color: var(--mes-text-muted);
+  font-size: 12px;
+  line-height: 18px;
+  text-align: center;
+}
+
+/* -------------------------------------------------------------- model picker */
+
+.mes-picker {
+  padding: 12px 10px 10px;
+}
+
+.mes-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 34px;
+  margin: 0 4px 8px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--mes-search-bg);
+  transition: border-color 140ms ease;
+}
+
+.mes-search:focus-within {
+  border-color: var(--mes-search-border-focus);
+}
+
+.mes-search-icon {
+  position: absolute;
+  left: 9px;
+  color: var(--mes-text-muted);
+  pointer-events: none;
+}
+
+.mes-search input {
+  width: 100%;
+  height: 100%;
+  padding: 0 10px 0 29px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--mes-text);
+  font: inherit;
+  font-size: 12.5px;
+  appearance: none;
+}
+
+.mes-search input::placeholder {
+  color: var(--mes-text-faint);
+}
+
+.mes-search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.mes-model-list {
+  max-height: 218px;
+  padding: 0 2px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(128, 128, 138, 0.45) transparent;
+}
+
+.mes-model-list::-webkit-scrollbar {
+  width: 6px;
+}
+
+.mes-model-list::-webkit-scrollbar-thumb {
+  border-radius: 9999px;
+  background: rgba(128, 128, 138, 0.4);
+}
+
+.mes-model-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 46px;
+  margin: 1px 0;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--mes-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.mes-model-option.is-active,
+.mes-model-option:hover {
+  background: var(--mes-hover);
+}
+
+.mes-model-option.is-selected {
+  background: var(--mes-selected);
+}
+
+.mes-model-option.is-selected.is-active {
+  background: var(--mes-option-selected-active);
+}
+
+.mes-model-option:focus-visible {
+  outline: 2px solid var(--mes-focus);
+  outline-offset: -2px;
+}
+
+.mes-model-option-main {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.mes-model-option-name {
+  overflow: hidden;
+  color: var(--mes-text);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.mes-model-option-meta {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  overflow: hidden;
+  color: var(--mes-text-muted);
+  font-size: 10.5px;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.mes-model-option-ultra {
+  margin-left: 2px;
+  padding: 1px 5px;
+  border-radius: 9999px;
+  background: rgba(176, 128, 255, 0.16);
+  color: var(--mes-ultra-text);
+  font-size: 9.5px;
+  font-weight: 600;
+}
+
+.mes-model-option-check {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  color: var(--mes-blue-bright);
+}
+
+.mes-model-option.is-selected .mes-model-option-check {
+  color: var(--mes-blue);
+}
+
+.mes-picker-empty {
+  padding: 22px 8px;
+  color: var(--mes-text-muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+.mes-load-error {
+  padding: 8px 10px;
+  border: 1px solid var(--mes-error-bg);
+  border-radius: 10px;
+  background: var(--mes-error-bg);
+  color: var(--mes-danger);
+  font-size: 12px;
+}
+
+/* -------------------------------------------------------------- reduced motion */
+
+.mes-root[data-mes-reduced="true"] .mes-ultra-sheen {
+  animation: none;
+  opacity: 0;
+}
+
+.mes-root[data-mes-reduced="true"] .mes-pending-dot {
+  animation: none;
+}
+
+.mes-root[data-mes-reduced="true"] .mes-trigger-chevron,
+.mes-root[data-mes-reduced="true"] .mes-tick,
+.mes-root[data-mes-reduced="true"] .mes-effort-label,
+.mes-root[data-mes-reduced="true"] .mes-thumb,
+.mes-root[data-mes-reduced="true"] .mes-bolt-indicator,
+.mes-root[data-mes-reduced="true"] .mes-trigger-level,
+.mes-root[data-mes-reduced="true"] .mes-trigger-icon {
+  transition-duration: 0.01ms !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mes-ultra-sheen {
+    animation: none !important;
+    opacity: 0 !important;
+  }
+
+  .mes-pending-dot {
+    animation: none !important;
+  }
+
+  .mes-trigger-chevron,
+  .mes-tick,
+  .mes-effort-label,
+  .mes-thumb,
+  .mes-bolt-indicator,
+  .mes-trigger-level,
+  .mes-trigger-icon {
+    transition-duration: 0.01ms !important;
+  }
+}

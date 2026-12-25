@@ -1,0 +1,357 @@
+{
+  "capturedAt": "2026-12-25T08:36:04.291Z",
+  "source": "PI-Desktop local providers.config_json + models.display_name",
+  "providers": [
+    {
+      "name": "Google Gemini",
+      "slug": "google",
+      "defaultModelId": "gemini-helium",
+      "models": [
+        {
+          "id": "gemini-helium",
+          "displayName": "Gemini Helium",
+          "defaultThinkingLevel": "medium",
+          "thinkingLevels": [
+            "minimal",
+            "low",
+            "medium",
+            "high",
+            "xhigh"
+          ]
+        },
+        {
+          "id": "gemini-3.8-flash",
+          "displayName": "Gemini 3.8 Flash",
+          "defaultThinkingLevel": "medium",
+          "thinkingLevels": [
+            "low",
+            "medium",
+            "high"
+          ]
+        },
+        {
+          "id": "gemini-robotics-er-2-preview",
+          "displayName": "Gemini Robotics-ER 2 Preview",
+          "defaultThinkingLevel": "medium",
+          "thinkingLevels": [
+            "minimal",
+            "low",
+            "medium",
+            "high"
+          ]
+        },
+        {
+          "id": "gemini-3.1-flash-lite",
+          "displayName": "Gemini 3.1 Flash Lite",
+          "defaultThinkingLevel": "medium",
+          "thinkingLevels": [
+            "minimal",
+            "low",
+            "medium",
+            "high"
+          ]
+        },
+        {
+          "id": "gemini-3.5-flash-lite",
+          "displayName": "Gemini 3.5 Flash Lite",
+          "defaultThinkingLevel": "medium",
+          "thinkingLevels": [
+            "minimal",
+            "low",
+            "medium",
+            "high"
+          ]
+        },
+        {
+          "id": "gemini-4-hydrogen",
+          "displayName": "Gemini 4 Hydrogen",
+          "defaultThinkingLevel": "medium",
+          "thinkingLevels": [
+            "low",
+            "medium",
+            "high"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Groq",
+      "slug": "groq",
+      "defaultModelId": "openai/gpt-oss-120b",
+      "models": [
+        {
+          "id": "openai/gpt-oss-120b",
+          "displayName": "GPT OSS 120B",
+          "defaultThinkingLevel": "medium",
+          "thinkingLevels": [
+            "low",
+            "medium",
+            "high"
+          ]
+        },
+        {
+          "id": "qwen/qwen3.8-27b",
+          "displayName": "Qwen3.8 27B",
+          "defaultThinkingLevel": "medium",
+          "thinkingLevels": [
+            "off",
+            "low",
+            "medium",
+            "high"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "OpenAI (ChatGPT Plus/Pro)",
+      "slug": "openai",
+      "defaultModelId": "gpt-6.3-astra",
+      "models": [
+        {
+          "id": "gpt-6.3-astra",
+          "displayName": "gpt-6.3-astra",
+          "defaultThinkingLevel": "low",
+          "thinkingLevels": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ]
+        },
+        {
+          "id": "gpt-6.2-astra",
+          "displayName": "gpt-6.2-astra",
+          "defaultThinkingLevel": "medium",
+          "thinkingLevels": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ]
+        },
+        {
+          "id": "gpt-6.2-sol",
+          "displayName": "gpt-6.2-sol",
+          "defaultThinkingLevel": "medium",
+          "thinkingLevels": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ]
+        },
+        {
+          "id": "gpt-6.1-terra",
+          "displayName": "gpt-6.1-terra",
+          "defaultThinkingLevel": "medium",
+          "thinkingLevels": [
+            "off",
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ]
+        },
+        {
+          "id": "gpt-6.1-sol",
+          "displayName": "gpt-6.1-sol",
+          "defaultThinkingLevel": "medium",
+          "thinkingLevels": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ]
+        },
+        {
+          "id": "gpt-6-astra",
+          "displayName": "gpt-6-astra",
+          "defaultThinkingLevel": "medium",
+          "thinkingLevels": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ]
+        },
+        {
+          "id": "gpt-6-sol",
+          "displayName": "gpt-6-sol",
+          "defaultThinkingLevel": "medium",
+          "thinkingLevels": [
+            "off",
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ]
+        },
+        {
+          "id": "gpt-6-luna",
+          "displayName": "gpt-6-luna",
+          "defaultThinkingLevel": "medium",
+          "thinkingLevels": [
+            "off",
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ]
+        },
+        {
+          "id": "gpt-5.6-luna",
+          "displayName": "gpt-5.6-luna",
+          "defaultThinkingLevel": "medium",
+          "thinkingLevels": [
+            "off",
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "OpenCode Go",
+      "slug": "opencode",
+      "defaultModelId": "deepseek-v4.1-flash",
+      "models": [
+        {
+          "id": "deepseek-v4.1-flash",
+          "displayName": "DeepSeek V4.1 Flash 1214",
+          "defaultThinkingLevel": "high",
+          "thinkingLevels": [
+            "low",
+            "high",
+            "max"
+          ]
+        },
+        {
+          "id": "glm-5.3-flash",
+          "displayName": "GLM-5.3-Flash",
+          "defaultThinkingLevel": "low",
+          "thinkingLevels": [
+            "low",
+            "high",
+            "max"
+          ]
+        },
+        {
+          "id": "gemini-4-argon",
+          "displayName": "Gemini 4 Argon",
+          "defaultThinkingLevel": "medium",
+          "thinkingLevels": [
+            "low",
+            "medium",
+            "high"
+          ]
+        },
+        {
+          "id": "kimi-k3.1-pro",
+          "displayName": "Kimi K3.1 Pro",
+          "defaultThinkingLevel": "low",
+          "thinkingLevels": [
+            "low",
+            "high",
+            "max"
+          ]
+        },
+        {
+          "id": "minimax-m3",
+          "displayName": "MiniMax-M3",
+          "defaultThinkingLevel": "medium",
+          "thinkingLevels": [
+            "off",
+            "medium"
+          ]
+        },
+        {
+          "id": "mimo-v2.6-flash",
+          "displayName": "MiMo-V2.6-Flash",
+          "defaultThinkingLevel": "medium",
+          "thinkingLevels": [
+            "low",
+            "medium",
+            "high"
+          ]
+        },
+        {
+          "id": "gpt-6-luna",
+          "displayName": "GPT-6 Luna",
+          "defaultThinkingLevel": "medium",
+          "thinkingLevels": [
+            "off",
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "qwen4-35v-a3b",
+      "slug": "qwen4",
+      "defaultModelId": "qwen4-35b-a3b",
+      "models": [
+        {
+          "id": "qwen4-35b-a3b",
+          "displayName": "Qwen4 35B-A3B",
+          "defaultThinkingLevel": "omit",
+          "thinkingLevels": [
+            "off",
+            "low",
+            "medium",
+            "high",
+            "xhigh"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "智谱AI",
+      "slug": "zhipu",
+      "defaultModelId": "glm-4.7-flash",
+      "models": [
+        {
+          "id": "glm-4.7-flash",
+          "displayName": "glm-4.7-flash",
+          "defaultThinkingLevel": "medium",
+          "thinkingLevels": [
+            "off",
+            "medium"
+          ]
+        },
+        {
+          "id": "glm-4.5-flash",
+          "displayName": "glm-4.5-flash",
+          "defaultThinkingLevel": "medium",
+          "thinkingLevels": [
+            "off",
+            "medium"
+          ]
+        },
+        {
+          "id": "glm-4.6v-flash",
+          "displayName": "glm-4.6v-flash",
+          "defaultThinkingLevel": "medium",
+          "thinkingLevels": [
+            "off",
+            "medium"
+          ]
+        }
+      ]
+    }
+  ]
+}

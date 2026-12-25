@@ -1,0 +1,35 @@
+{
+  "name": "model-effort-slider",
+  "private": true,
+  "version": "0.1.0",
+  "description": "PI-Desktop plugin: Codex-style model + tiered reasoning effort selector backed by the host's real model configuration.",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5173",
+    "build": "tsc --noEmit && vite build && vite build --config vite.plugin.config.mts",
+    "build:preview": "vite build",
+    "build:plugin": "vite build --config vite.plugin.config.mts",
+    "preview": "vite preview --host 127.0.0.1 --port 4173 --strictPort",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "verify:visual": "npm run build && node scripts/visual-check.mjs"
+  },
+  "dependencies": {
+    "@radix-ui/react-slider": "^1.7.1",
+    "motion": "^15.0.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.15",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "jsdom": "^29.1.1",
+    "playwright-core": "^1.66.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

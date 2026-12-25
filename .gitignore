@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.visual-frames/
+*.piplug
+*.log
+.DS_Store
+Thumbs.db

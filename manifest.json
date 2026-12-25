@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "id": "local.model-effort-slider",
+  "name": "模型与推理强度滑块",
+  "version": "0.1.0",
+  "description": "在 PI-Desktop 输入框内用 Codex 风格的分档滑块切换当前会话的模型与推理强度：模型列表、可用思考等级与默认档位全部来自宿主真实配置；蓝白胶囊轨道、白色圆形 thumb 与离散刻度；普通 max 保持蓝白，可选的 Ultra 特效仅作为真实 max 档的视觉演示，不新增任何档位。",
+  "main": "main.js",
+  "author": "zhanxuan01QAQ",
+  "license": "MIT",
+  "homepage": "https://github.com/zhanxuan01QAQ/pi-desktop-model-effort-slider",
+  "repository": "https://github.com/zhanxuan01QAQ/pi-desktop-model-effort-slider.git",
+  "engines": {
+    "piDesktop": ">=0.25.0"
+  },
+  "categories": ["desktop-system", "productivity"],
+  "keywords": ["model", "thinking", "reasoning", "effort", "slider", "composer", "模型", "推理强度", "思考等级", "滑块", "输入框"],
+  "activationEvents": ["onStartup"],
+  "permissions": ["renderer.extension", "models.list"],
+  "renderer": "renderer/index.mjs",
+  "rendererActions": ["plugin.call"],
+  "rendererCallMethods": ["models.list", "preferences.get", "session.active"],
+  "safetyNotes": "渲染层：通过 PI-Desktop 自带的 composerControl 插槽挂载自定义模型与推理强度控件，挂载期间用 CSS 隐藏宿主原模型选择按钮，卸载时恢复；模型与真实思考等级由主进程 pi.models.list() 只读提供；当前会话模型/等级通过宿主自带本地桥接（sessionGet / sessionConfigureModel / providersList）读取与提交，与 PI-Desktop 输入框原生模型切换走同一通道，不联网、不读写工作区文件、不读取或记录供应商密钥，不直接修改宿主 React 状态。提交后由宿主更新会话并触发 session:modelChanged；渲染层轮询会话状态并在会话切换或外部改动时同步。可选设置 ultraDemo 仅把真实的 max 档渲染为紫色渐变/Canvas 星点视觉演示，不新增、不改名、不替换任何思考等级。卸载时移除样式、插槽与注入属性。",
+  "changelog": "0.1.0 — 首个 PI-Desktop 插件版本：在输入框以真实模型与思考等级驱动的分档滑块替换原生模型选择按钮；支持拖动/点击/键盘、外部状态同步、失败回滚、reduced-motion、Ultra 仅视觉演示设置。",
+  "contributes": {
+    "settings": [
+      {
+        "key": "ultraDemo",
+        "type": "boolean",
+        "default": false,
+        "title": "Ultra 视觉演示（仅外观）",
+        "description": "开启后把真实的 max 档显示为紫色渐变、Canvas 星点与短促粒子效果，并提示「Ultra 视觉演示 · 非真实档位」。真实 PI 配置没有 ultra 档位，此开关不新增或改变任何思考等级。"
+      }
+    ]
+  },
+  "i18n": {
+    "en": {
+      "name": "Model & Reasoning Effort Slider",
+      "description": "A Codex-style tiered slider in the PI-Desktop composer for switching the active session's model and reasoning effort. The model list, available thinking levels and defaults all come from the host's real configuration: capsule track, white circular thumb, discrete ticks; a normal max level stays blue-white, while an optional Ultra effect is only a preview-only visual treatment on the real max level and never invents a tier.",
+      "safetyNotes": "Renderer: mounts through PI-Desktop's composerControl slot and hides the host's model chip with CSS while mounted, restoring it on unload. Models and real thinking levels come read-only from pi.models.list() in the main process. The current session's model/effort are read and committed through the host's own local bridge (sessionGet / sessionConfigureModel / providersList), the same path the native composer uses. No network, no workspace file access, no provider secrets read or logged, and no direct mutation of host React state. After a commit the host updates the session and emits session:modelChanged; the renderer polls session state and follows session switches or external changes. The optional ultraDemo setting only renders the real max level with the purple gradient/Canvas star visual and the warning \"Ultra 视觉演示 · 非真实档位\"; it never adds, renames or replaces a thinking level. Unload removes styles, slot and attributes."
+    },
+    "zh-CN": {
+      "name": "模型与推理强度滑块",
+      "description": "在 PI-Desktop 输入框内用 Codex 风格的分档滑块切换当前会话的模型与推理强度：模型列表、可用思考等级与默认档位全部来自宿主真实配置；蓝白胶囊轨道、白色圆形 thumb 与离散刻度；普通 max 保持蓝白，可选的 Ultra 特效仅作为真实 max 档的视觉演示，不新增任何档位。",
+      "safetyNotes": "渲染层：通过 PI-Desktop 自带的 composerControl 插槽挂载自定义模型与推理强度控件，挂载期间用 CSS 隐藏宿主原模型选择按钮，卸载时恢复；模型与真实思考等级由主进程 pi.models.list() 只读提供；当前会话模型/等级通过宿主自带本地桥接（sessionGet / sessionConfigureModel / providersList）读取与提交，与 PI-Desktop 输入框原生模型切换走同一通道，不联网、不读写工作区文件、不读取或记录供应商密钥，不直接修改宿主 React 状态。提交后由宿主更新会话并触发 session:modelChanged；渲染层轮询会话状态并在会话切换或外部改动时同步。可选设置 ultraDemo 仅把真实的 max 档渲染为紫色渐变/Canvas 星点视觉演示，不新增、不改名、不替换任何思考等级。卸载时移除样式、插槽与注入属性。"
+    }
+  }
+}

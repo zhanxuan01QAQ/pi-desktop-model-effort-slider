@@ -1,0 +1,269 @@
+{
+  "generatedAt": "2026-12-25T08:53:23.343Z",
+  "passed": 49,
+  "failed": 0,
+  "config": {
+    "source": "src/mock/pi-config-snapshot.json (local PI-Desktop configuration snapshot)",
+    "providers": 6,
+    "models": 28,
+    "thinkingLevels": [
+      "off",
+      "minimal",
+      "low",
+      "medium",
+      "high",
+      "xhigh",
+      "max"
+    ],
+    "ultra": "Preview-only visual demo on the real max level (ultraDemo switch); never a real tier.",
+    "noLevelModel": "Not present in the real 28-model snapshot; covered by the NO_LEVEL_FIXTURE unit test."
+  },
+  "checks": [
+    {
+      "name": "normal: popover width 252–265px",
+      "ok": true,
+      "detail": "260px"
+    },
+    {
+      "name": "normal: popover height 94–100px",
+      "ok": true,
+      "detail": "99px"
+    },
+    {
+      "name": "normal: initial model gpt-6.1-terra + medium, 6 tiers, blue-white label",
+      "ok": true,
+      "detail": "gpt-6.1-terra / medium / max=5 / rgb(233, 244, 255)"
+    },
+    {
+      "name": "normal: fill width matches thumb center",
+      "ok": true,
+      "detail": "527.09375 vs 527.0999755859375"
+    },
+    {
+      "name": "normal: accessible thumb aligned with visual thumb",
+      "ok": true,
+      "detail": "527.09375 vs 527.0999755859375"
+    },
+    {
+      "name": "normal: no lightning/fast-mode icon",
+      "ok": true
+    },
+    {
+      "name": "normal: no warning and not Ultra",
+      "ok": true
+    },
+    {
+      "name": "model picker lists all 28 configured models",
+      "ok": true,
+      "detail": "28"
+    },
+    {
+      "name": "model picker contains no invented Ultra option",
+      "ok": true
+    },
+    {
+      "name": "model switch to gpt-6.3-astra: 5 tiers, keeps still-valid medium",
+      "ok": true,
+      "detail": "gpt-6.3-astra / max=4 / medium"
+    },
+    {
+      "name": "max: label is real lowercase max, blue-white, never Ultra",
+      "ok": true,
+      "detail": "max / rgb(244, 249, 255) / ultra=false"
+    },
+    {
+      "name": "max: fills full track (thumb center = fill end)",
+      "ok": true,
+      "detail": "212.5px"
+    },
+    {
+      "name": "max: popover height stays normal",
+      "ok": true,
+      "detail": "99px"
+    },
+    {
+      "name": "model switch keeps a still-valid level (max on 6-tier terra)",
+      "ok": true,
+      "detail": "max / max=5"
+    },
+    {
+      "name": "drag: local preview updates label while pointer is down",
+      "ok": true,
+      "detail": "medium / error=null"
+    },
+    {
+      "name": "drag: commit fires on release, failure rolls back + shows error",
+      "ok": true,
+      "detail": "label=max error=模拟后端：推理强度保存失败"
+    },
+    {
+      "name": "reopen clears error and restores normal height",
+      "ok": true,
+      "detail": "error=null h=99 label=max"
+    },
+    {
+      "name": "Ultra demo: label stays real max, turns purple, no lightning icon",
+      "ok": true,
+      "detail": "max / rgb(205, 168, 255) / lightning=false"
+    },
+    {
+      "name": "Ultra demo: trigger aria-label mentions demo, warning explains preview-only",
+      "ok": true,
+      "detail": "Ultra 视觉演示 · 非真实档位"
+    },
+    {
+      "name": "Ultra demo: burst starts around the thumb with visible particles",
+      "ok": true,
+      "detail": "seen=true, alpha=40864, active=true"
+    },
+    {
+      "name": "Ultra demo: gradient layer + flowing sheen active",
+      "ok": true,
+      "detail": "mes-sheen"
+    },
+    {
+      "name": "Ultra demo: popover grows upward, bottom + slider stay fixed",
+      "ok": true,
+      "detail": "h 99→118, bottom 340, slider bottom 327"
+    },
+    {
+      "name": "Ultra demo: fill width & thumb synced at full width",
+      "ok": true,
+      "detail": "212.5px"
+    },
+    {
+      "name": "Ultra demo: burst finishes, stars keep running",
+      "ok": true,
+      "detail": "burst=false, star=running, label=max"
+    },
+    {
+      "name": "Ultra demo: star canvas actively changes (flicker)",
+      "ok": true
+    },
+    {
+      "name": "Ultra demo: stays stable and animating for 5+ seconds",
+      "ok": true,
+      "detail": "layout fixed + canvas changed"
+    },
+    {
+      "name": "leave Ultra: Ultra layer fades out (still mounted during fade)",
+      "ok": true,
+      "detail": "opacity=0.229021"
+    },
+    {
+      "name": "leave Ultra: cleaned up (real medium label, no warning, no layer, no canvases)",
+      "ok": true,
+      "detail": "label=medium canvases=0"
+    },
+    {
+      "name": "leave Ultra: popover returns to normal height; slider fixed",
+      "ok": true,
+      "detail": "99px / slider 327"
+    },
+    {
+      "name": "keyboard Home selects first tier (off)",
+      "ok": true,
+      "detail": "off / 0"
+    },
+    {
+      "name": "keyboard End selects last real tier (max, still normal blue/white)",
+      "ok": true,
+      "detail": "max / 5"
+    },
+    {
+      "name": "keyboard ArrowLeft steps one real tier (xhigh)",
+      "ok": true,
+      "detail": "xhigh / 4"
+    },
+    {
+      "name": "Escape closes popover and restores focus to trigger",
+      "ok": true
+    },
+    {
+      "name": "2-tier model glm-4.7-flash: xhigh invalid -> real default medium, exactly 2 tiers",
+      "ok": true,
+      "detail": "max=1 count=2 label=medium"
+    },
+    {
+      "name": "3-tier model gemini-4-argon: medium kept, exactly 3 tiers",
+      "ok": true,
+      "detail": "max=2 count=3 label=medium"
+    },
+    {
+      "name": "5-tier model gpt-6.3-astra: medium kept, exactly 5 tiers, no Ultra",
+      "ok": true,
+      "detail": "max=4 count=5 label=medium"
+    },
+    {
+      "name": "5-tier model qwen4-35b-a3b: off..xhigh with medium kept",
+      "ok": true,
+      "detail": "max=4 count=5 label=medium"
+    },
+    {
+      "name": "main flow: no console/page errors",
+      "ok": true,
+      "detail": "clean"
+    },
+    {
+      "name": "reduced motion: Ultra demo label/warning still shown on real max",
+      "ok": true,
+      "detail": "max / rgb(205, 168, 255) / ultra=true"
+    },
+    {
+      "name": "reduced motion: stars are static (no rAF movement)",
+      "ok": true,
+      "detail": "static"
+    },
+    {
+      "name": "reduced motion: no burst, no flowing sheen",
+      "ok": true,
+      "detail": "burst=false, sheen=none"
+    },
+    {
+      "name": "reduced motion: static star canvas stays identical over time",
+      "ok": true
+    },
+    {
+      "name": "reduced motion: no console/page errors",
+      "ok": true,
+      "detail": "clean"
+    },
+    {
+      "name": "30× open/close: popover removed and no duplicate nodes",
+      "ok": true
+    },
+    {
+      "name": "30× open/close: no leaked requestAnimationFrame loop",
+      "ok": true,
+      "detail": "pending=0"
+    },
+    {
+      "name": "Ultra demo open: Canvas loop running while panel is open",
+      "ok": true,
+      "detail": "star=running rAF=1"
+    },
+    {
+      "name": "closing Ultra demo popover cancels the Canvas loop",
+      "ok": true,
+      "detail": "pending=0"
+    },
+    {
+      "name": "stress: no console/page errors",
+      "ok": true,
+      "detail": "clean"
+    },
+    {
+      "name": "recording saved",
+      "ok": true,
+      "detail": "docs/screenshots/ultra-transition.mp4 (530 frames)"
+    }
+  ],
+  "failures": [],
+  "screenshots": [
+    "docs/screenshots/normal.png",
+    "docs/screenshots/max.png",
+    "docs/screenshots/ultra.png",
+    "docs/screenshots/model-picker.png"
+  ],
+  "recording": "docs/screenshots/ultra-transition.mp4"
+}
